@@ -18,11 +18,32 @@ def _add_element_with_metadata(
     props: dict,
     qtos: list[tuple[str, str, float]] | None = None,
     type_name: str | None = None,
+    type_cache: dict | None = None,
 ):
     kwargs = {"GlobalId": _guid(seed), "Name": name}
     if type_name:
         kwargs["ObjectType"] = type_name
     element = f.create_entity(ifc_type, **kwargs)
+    if type_name:
+        cache = type_cache if type_cache is not None else {}
+        type_cls = {
+            "IfcWall": "IfcWallType",
+            "IfcDoor": "IfcDoorType",
+            "IfcSlab": "IfcSlabType",
+        }.get(ifc_type, "IfcBuildingElementProxyType")
+        key = (type_cls, type_name)
+        if key not in cache:
+            cache[key] = f.create_entity(
+                type_cls,
+                GlobalId=_guid(f"type-{type_cls}-{type_name}"),
+                Name=type_name,
+            )
+        f.create_entity(
+            "IfcRelDefinesByType",
+            GlobalId=_guid(f"rel-type-{seed}"),
+            RelatedObjects=[element],
+            RelatingType=cache[key],
+        )
     f.create_entity(
         "IfcRelContainedInSpatialStructure",
         GlobalId=_guid(f"rel-spatial-{seed}"),
@@ -106,6 +127,7 @@ def build_ifc_bytes(rev: int = 1) -> bytes:
             RelatedObjects=[child],
         )
 
+    type_cache: dict = {}
     material = f.create_entity("IfcMaterial", Name="Concrete C30/37")
     rel_mat = f.create_entity(
         "IfcRelAssociatesMaterial",
@@ -137,6 +159,7 @@ def build_ifc_bytes(rev: int = 1) -> bytes:
             props,
             qtos,
             type_name=None if i == 5 else "Basic Wall:200mm",
+            type_cache=type_cache,
         )
         if i != 5:
             rel_mat.RelatedObjects = list(rel_mat.RelatedObjects) + [w]
@@ -152,6 +175,7 @@ def build_ifc_bytes(rev: int = 1) -> bytes:
             {"IsExternal": False},
             [("GrossArea", "IfcQuantityArea", 2.1)],
             type_name="Single Door:900x2100",
+            type_cache=type_cache,
         )
 
     for i in range(1, 3):
@@ -165,6 +189,7 @@ def build_ifc_bytes(rev: int = 1) -> bytes:
             {},
             None if i == 2 else [("GrossArea", "IfcQuantityArea", 120.0 * i)],
             type_name="Floor:250mm",
+            type_cache=type_cache,
         )
 
     if rev == 2:
@@ -178,6 +203,7 @@ def build_ifc_bytes(rev: int = 1) -> bytes:
             {"IsExternal": True},
             [("GrossArea", "IfcQuantityArea", 30.0)],
             type_name="Curtain Wall:100mm",
+            type_cache=type_cache,
         )
 
     import tempfile, os
