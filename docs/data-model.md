@@ -319,6 +319,16 @@ Comparison should be able to report:
 - changed elements count
 - changed properties/quantities by category
 
+Implementation rules (`CompareModelVersionsUseCase`, all `changed_fields` values unique and deterministically ordered):
+
+- Matching is strictly by `GlobalId`; changing an element's `GlobalId` yields one `removed` and one `added` entry (no fuzzy re-key matching).
+- Both versions must exist and have status `processed` (otherwise `EntityNotFoundError` / `DomainValidationError`).
+- Scalar fields compared: `ifc_entity_type`, `type_name`, `object_type`, `level_name`, `name`.
+- Materials are compared as ordered `material_names` lists (layer order preserved from IFC); reported as `material_names`.
+- Properties are keyed by `(pset_name, name)` so identically named properties in different property sets never collide; both `value` (floats rounded to 6 decimals) and `unit` changes, additions, and removals (including `None` values) are detected. Reported as `property:{pset_name}.{prop_name}` (or `property:{prop_name}` when `pset_name` is empty). `is_external` is derived from the `IsExternal` property and is therefore reported via its property label.
+- Quantities are keyed by `(qset_name, name)` and matched to elements by `element_global_id`; value (6-decimal tolerance), `unit`, `kind` changes and quantity additions/removals are detected. Reported as `quantity:{qset_name}.{quantity_name}`.
+- Renaming a storey changes `level_name` for every element assigned to it, so those elements are reported as `changed` with `level_name` (value-based diff behavior; spatial coordinate placement changes within the same storey are not stored in canonical elements and are not diffed).
+
 ## 7. Provenance & Units
 
 Every measurable or reportable value should retain provenance.
