@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reka.local/contracts/v1/ifc-submission.schema.json",
+  "title": "IFC Submission Metadata (v1)",
+  "type": "object",
+  "required": ["project_id", "source_application", "idempotency_key"],
+  "properties": {
+    "project_id": { "type": "string", "format": "uuid" },
+    "version_label": { "type": "string", "maxLength": 200 },
+    "source_application": { "type": "string", "examples": ["Autodesk Revit 2026"] },
+    "source_model_identifier": { "type": "string", "examples": ["ARC_TowerB.rvt"] },
+    "model_name": { "type": "string" },
+    "discipline": { "type": "string", "examples": ["Architecture"] },
+    "ifc_schema": { "type": "string", "enum": ["IFC2X3", "IFC4", "IFC4X3", "IFC4X3_ADD2"] },
+    "export_configuration": { "type": "string" },
+    "idempotency_key": { "type": "string", "minLength": 1, "maxLength": 255 }
+  }
+}

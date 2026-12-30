@@ -1,0 +1,24 @@
+:root {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-arabic: "Cairo", sans-serif;
+  --font-editorial: "Newsreader", Georgia, serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  --text-caption: 0.75rem;
+  --text-body: 0.8125rem;
+  --text-body-lg: 0.875rem;
+  --text-section: 1rem;
+  --text-heading: 1.25rem;
+  --text-kpi: 1.75rem;
+}
+
+.tabular-nums,
+.metric-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.technical-id {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.75rem;
+  letter-spacing: -0.01em;
+}

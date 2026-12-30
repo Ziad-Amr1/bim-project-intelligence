@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reka.local/contracts/v1/model-version-event.schema.json",
+  "title": "Model Version Lifecycle Event (v1)",
+  "type": "object",
+  "required": ["event_version", "model_version_id", "status", "occurred_at"],
+  "properties": {
+    "event_version": { "const": "v1" },
+    "model_version_id": { "type": "string", "format": "uuid" },
+    "status": { "type": "string", "enum": ["queued", "processing", "processed", "failed"] },
+    "progress": { "type": "number", "minimum": 0, "maximum": 100 },
+    "processing_error": { "type": ["string", "null"] },
+    "occurred_at": { "type": "string", "format": "date-time" }
+  }
+}

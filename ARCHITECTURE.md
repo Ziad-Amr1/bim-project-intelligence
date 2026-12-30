@@ -1,283 +1,246 @@
 # Architecture
 
-This document describes the system architecture of **BIM Project Intelligence**, its integration with **RevitAI Studio**, the core data pipeline, and the key architectural decisions behind the design.
+This document describes the implemented system architecture of **REKA (BIM Project Intelligence Platform)**, repository `bim-project-intelligence`.
 
-For the canonical entity schema, see [docs/data-model.md](./docs/data-model.md). For delivery phases, see [docs/roadmap-and-mvp.md](./docs/roadmap-and-mvp.md).
+> **Codename notice:** REKA is an internal product codename pending trademark clearance (see [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md)). Repository name: `bim-project-intelligence`. Python core package: `reka_core`.
 
----
-
-## 1. Architectural Goals
-
-- Turn BIM model files into structured, queryable, versioned project data.
-- Keep BIM Project Intelligence **independent** from RevitAI Studio and decoupled via versioned contracts.
-- Make **model versioning**, **data quality**, and **provenance** first-class architectural concerns.
-- Support open BIM workflows through **IFC**, **IDS**, **BCF**, and **OpenAPI**.
-- Stay simple to build and operate initially (**modular monolith + worker**) while leaving clean boundaries for future scaling.
+For Clean Architecture layer rules, see [docs/architecture/BACKEND_ARCHITECTURE.md](./docs/architecture/BACKEND_ARCHITECTURE.md). For delivery phases, see [docs/roadmap-and-mvp.md](./docs/roadmap-and-mvp.md).
 
 ---
 
-## 2. System Context
+## 1. Architectural Style
 
-BIM Project Intelligence sits alongside authoring tools. It consumes IFC exports and returns analytics, quality findings, and exchangeable issues.
+The backend is a **Modular Monolith + Clean Architecture** core with a separate background worker executable. It is explicitly **not** traditional server-rendered MVC:
+
+- FastAPI `APIRouter` modules (`apps/api/app/api/v1/endpoints/`) handle HTTP transport only.
+- Pydantic v2 schemas (`apps/api/app/schemas/`) define request/response contracts with `from_attributes=True`.
+- Application use cases (`src/reka_core/application/`) orchestrate workflows and depend on ports (`application/ports.py`).
+- Pure Python domain entities (`src/reka_core/domain/`) enforce business invariants with no FastAPI, SQLAlchemy, Redis, or IfcOpenShell imports.
+- Infrastructure adapters (`src/reka_core/infrastructure/`) implement persistence, IFC parsing, file storage, and job queues.
+
+### Shared Composition Root
+
+Both executables (`apps/api` and `apps/worker`) build the exact same container:
+
+- `AppSettings` in `src/reka_core/core/settings.py` (Pydantic Settings, prefix `REKA_`, reads `.env`).
+- `AppContainer` in `src/reka_core/bootstrap.py` wires all use cases and selects adapters from `AppSettings` and optional overrides (`uow_factory`, `storage`, `job_queue`, `ifc_parser`).
+
+Why in `reka_core` rather than `apps/api/app/core`? Both `apps/api` and `apps/worker` use the top-level Python package name `app`. Sharing `AppContainer` and `AppSettings` inside `reka_core` avoids cross-process `app` module collisions and prevents logic duplication. `apps/api/app/core/config.py` and `dependencies.py` re-export/adapt them for FastAPI `Depends(get_container)`; `apps/worker/app/main.py` calls `AppContainer(...)` directly.
+
+---
+
+## 2. System Context & Deployment View
 
 ```text
-+------------------+         +----------------------+
-|   Revit / BIM    |         |     RevitAI Studio   |
-| Authoring Tools  |         | (Authoring & Aut.)   |
-+--------+---------+         +----------+-----------+
-         |                              |
-         | IFC export                   | IFC export / automation trigger
-         v                              v
-         +---------------+  +-----------+
-                         |  |
-                         v  v
-        +------------------------------------------------+
-        |            BIM Project Intelligence            |
-        |                                                |
-        |  REST API (OpenAPI)  <-->  PostgreSQL          |
-        |  Next.js Web UI      <-->  S3 / MinIO (IFC)     |
-        |  Workers (Redis)     <-->  IfcOpenShell/IDS     |
-        +-----------------------+------------------------+
-                                |
-                                | BCF / REST (issues & findings, later phase)
-                                v
-                     +----------------------+
-                     |  RevitAI Studio /    |
-                     |  External BIM Tools  |
-                     +----------------------+
+                   +-----------------------------------------+
+                   |           apps/web (Next.js 15)          |
+                   |  Overview · Projects · Explorer · QTO    |
+                   |  Quality · Versions · Analytics          |
+                   |  TanStack Query · Plotly · Zustand        |
+                   +--------------------+--------------------+
+                                        |
+                                        | HTTP JSON (/api/v1), CORS-enabled
+                                        v
++-------------+  enqueue   +-------------------------+        +----------------------+
+|    Redis    |<-----------|    apps/api (FastAPI)   |------->|   SQL Database       |
+| Queue list  |            |  Pydantic v2 · UoW      |  SQL   |   PostgreSQL (prod)  |
+| reka:queue: |            +------------+------------+        |   SQLite (local dev)  |
+| process_ifc |                         |                     +----------------------+
++------+------+                          | raw IFC write                  ^
+       | dequeue                         v                                |
+       v                        +------------------+                      | read/persist
++--------------------+          |  File Storage    |                      |
+| apps/worker        |---------->| LocalFileStorage |                  (same UoW)
+| WorkerQueue        |  read    | (port-backed,    |                      ^
+| process_ifc_job    |          |  S3/MinIO path)  |                      |
+| reka_core use cases|          +------------------+          +-----------+----------+
++---------+----------+                                         | SQLAlchemy UoW       |
+          | shared reka_core use cases -------------------------> | sqlalchemy_uow.py    |
+          |                                                        +----------------------+
 ```
 
-### Boundaries
-
-- RevitAI Studio is never accessed through its internal database.
-- BIM Project Intelligence does not modify Revit models directly.
-- Both systems evolve independently and integrate through documented contracts.
+Persistence uses `JSON` columns (portable across PostgreSQL and SQLite) for `elements.properties`, `elements.material_names`, and `quality_findings.details`.
 
 ---
 
-## 3. High-Level Architecture
+## 3. IFC Processing Pipeline
 
-```text
-                              +---------------------------+
-                              |   apps/web (Next.js)      |
-                              | Explorer · Dashboard · QTO|
-                              +-------------+-------------+
-                                            |
-                                            | HTTPS (JSON / OpenAPI)
-                                            v
-+--------------------+          +-----------+-------------+          +-------------------+
-|  S3 / MinIO        |<-------->|  apps/api (FastAPI)     |<-------->|  PostgreSQL       |
-|  Raw IFC · Reports |  read    |  Projects · Models · QTO|  SQL     |  Canonical Model  |
-+---------+----------+          |  Quality · Comparison   |          |  JSONB Psets      |
-          ^                     +-----------+-------------+          +---------+---------+
-          | raw IFC write                     |                                ^
-          |                                   | enqueue job                    | persist
-          |                                   v                                |
-          |                     +-------------+-------------+                  |
-          +---------------------+  apps/worker (Worker)     +------------------+
-                                |  IfcOpenShell · IfcTester |
-                                |  Pandas · Normalizers     |
-                                +-------------+-------------+
-                                              ^
-                                              | dequeue
-                                    +---------+---------+
-                                    |       Redis       |
-                                    |  Queue / Broker   |
-                                    +-------------------+
-```
+1. **Intake** — `POST /api/v1/projects/{project_id}/models` receives multipart `file` plus form metadata (`source_model_identifier` required; `source_application` defaults to `"Revit"`; `model_version_label`, `discipline`, `ifc_schema`, `export_configuration`, `idempotency_key` optional). An `idempotency_key` is generated if not supplied.
+2. **Idempotency & Limits** — `UploadIfcModelUseCase` checks file size (`max_upload_size_mb`) and `idempotency_key` uniqueness (unique index on `model_versions.idempotency_key`); re-submitting the same key returns the existing version instead of duplicating work. File SHA-256 hash is stored on `ModelVersion.file_hash`.
+3. **Artifact Storage** — raw IFC bytes written through the `FileStorage` port (`LocalFileStorage` at `REKA_STORAGE_DIR`).
+4. **Version Creation** — logical `Model` is reused per `(project_id, source_model_identifier)` (`uq_model_identifier_per_project`); a new immutable `ModelVersion` is created with `status = queued`.
+5. **Dispatch**:
+   - With `REKA_REDIS_URL` set: `RedisJobQueue` pushes `model_version_id` (`RPUSH`) to Redis list `reka:queue:process_ifc`.
+   - Without `REKA_REDIS_URL`: `LocalThreadJobQueue` starts a daemon thread running `ProcessIfcJobUseCase` in-process.
+6. **Worker Execution** (`apps/worker/app/queue.py` `WorkerQueue`):
+   - Pops version IDs from Redis (`LPOP`, or `BLPOP` on initial wait) and processes only versions still in `QUEUED` status (skips already-processed or duplicate queue messages).
+   - Additionally sweeps `uow.models.list_versions_by_status(QUEUED)` so jobs enqueued while Redis was unavailable still get processed.
+   - `ProcessIfcJobUseCase` marks `processing` (progress tracked on `ModelVersion.progress`), parses IFC via `IfcOpenShellParser`, normalizes units and quantities, persists elements/quantities, runs `RunQualityChecksUseCase`, and marks `processed` (or `failed` with `processing_error`).
+7. **Manual Sync Trigger** — `POST /api/v1/model-versions/{id}/process` runs `ProcessIfcJobUseCase` synchronously (used by UI "Process Now" and tests). For `queued` or `failed` versions it performs extraction; for an already-`processed` version parsing is skipped (no-op returning current version) and quality checks are re-run; for `processing` versions it returns `409 Conflict` to prevent concurrent runs.
+8. **Consumption** — frontend TanStack Query hooks poll project overview and version status (4s interval on Overview while versions are `queued`/`processing`) and render updated analytics.
 
----
-
-## 4. Processing Pipeline
-
-### Pipeline Stages
-
-1. **Intake** — accept multipart IFC upload or API submission (`POST /api/v1/projects/{project_id}/models`).
-2. **Registration & Idempotency** — validate metadata, compute checksum, check `idempotency_key` and file hash to prevent duplicate runs.
-3. **Artifact Storage** — write the immutable IFC file to S3/MinIO.
-4. **Version Creation** — create a `ModelVersion` row with status `queued`.
-5. **Queue Dispatch** — push a processing job referencing `model_version_id` to Redis.
-6. **Worker Extraction** — open the IFC with IfcOpenShell, detect schema, extract spatial hierarchy, elements, types, property sets, quantities, materials, classifications, and relationships.
-7. **Validation** — run schema/data checks and rule/IDS checks (IfcTester direction).
-8. **Normalization** — normalize units, quantities, property types, and category mappings.
-9. **Persistence** — write canonical entities and findings in a transaction; mark `model_version` as `processed` (or `failed` with structured error details).
-10. **Consumption** — serve dashboard, explorer, QTO, quality, and comparison endpoints from PostgreSQL.
-
-### Model Version State Machine
+### Version State Machine
 
 ```text
 queued ──► processing ──► processed
-                │
-                └──► failed ──► (requeue creates new run / transitions back to processing)
+  ▲            │             │ (start_processing rejected)
+  │            v             └──► POST /process returns 200 (quality refresh only)
+  │          failed
+  └────────────┘  (start_processing allowed from queued or failed)
 ```
+
+Within an actual extraction run, `uow.elements.replace_for_version` and `uow.quantities.replace_for_version` write in a single Unit of Work transaction (`replace_for_version` deletes-and-replaces for that version), and `uow.findings.replace_for_version` replaces quality findings so partial versions never appear as `processed` and rows are never duplicated.
 
 ---
 
-## 5. Domain Modules & Dependency Rules
+## 4. Clean Architecture Layout & Responsibilities
 
-Business logic lives in `src/` and is independent of HTTP routes or queue drivers.
-
-| Module | Responsibility | Key Dependencies |
+| Area | Location | Responsibility |
 |---|---|---|
-| `src/ingestion` | Upload handling, metadata validation, job orchestration, idempotency | `packages/contracts`, `src/ifc` (schema check) |
-| `src/ifc` | IfcOpenShell wrappers, schema detection, entity/property/pset/qset readers | `ifcopenshell` |
-| `src/normalization` | Unit conversion, canonical category mapping, typed value coercion | none (pure functions) |
-| `src/elements` | Canonical element/type/level/space domain logic | `src/normalization` |
-| `src/relationships` | Containment, connectivity, aggregation, material associations | `src/elements` |
-| `src/quantities` | QTO extraction, derived quantities, provenance tagging | `src/ifc`, `src/normalization` |
-| `src/validation` | Rule checks, missing data detection, IDS validation orchestration | `ifctester` (direction) |
-| `src/analytics` | Dashboard aggregations, KPIs, revision diff algorithms | domain read models |
-| `src/costing` | Cost mapping, price lists, BOQ and variance (Phase 05) | `src/quantities` |
+| Settings | `src/reka_core/core/settings.py` | `AppSettings` env configuration (`REKA_` prefix, JSON or CSV `cors_origins` parsing) |
+| Composition root | `src/reka_core/bootstrap.py` | `AppContainer`: builds session factory, UoW factory, storage, parser, queue, and use cases |
+| Domain | `src/reka_core/domain/{projects,models,elements,quantities}` | Entities (`Project`, `Model`, `ModelVersion`, `Element`, `Quantity`, `PropertyValue`, `QualityFinding`), enums (`ModelVersionStatus`, `QuantityKind`, `FindingSeverity`), exceptions |
+| Application | `src/reka_core/application/{projects,ingestion,extraction,quantities,validation,analytics}` | Use cases (`CreateProject`, `UploadIfcModel`, `ProcessModelVersion`, `ProcessIfcJob`, `ListElements`, `GetQuantities`, `RunQualityChecks`, `GetProjectOverview`, `CompareModelVersions`), DTOs, `ports.py` protocols |
+| Infrastructure — DB | `src/reka_core/infrastructure/persistence/` | `orm.py` (`Base` + 6 ORM tables), `sqlalchemy_uow.py` (`create_session_factory`, `SqlAlchemyUnitOfWork`), `in_memory.py` (test doubles + `InMemoryJobQueue`), `seed.py` (demo project) |
+| Infrastructure — IFC | `src/reka_core/infrastructure/ifc/ifcopenshell_parser.py` | IfcOpenShell extraction: schema, spatial containment (`level_name`), types, Psets/Qto sets, materials, `IsExternal`, category mapping, unit scaling via `ifcopenshell.util.unit.calculate_unit_scale` |
+| Infrastructure — Storage | `src/reka_core/infrastructure/storage/local.py` | `LocalFileStorage` implementing the file storage port |
+| Infrastructure — Queue | `src/reka_core/infrastructure/queue/jobs.py` | `LocalThreadJobQueue`, `RedisJobQueue` (`QUEUE_KEY = "reka:queue:process_ifc"`) |
+| API | `apps/api/app/` | `main.py` (`create_app`, exception handlers, CORS, seeding, `/health`, `/ready`), `api/v1/endpoints/*`, `schemas/*`, `core/{config,dependencies,logging}.py` |
+| Worker | `apps/worker/app/` | `main.py` (`build_container`, argparse `--once` / `--poll-seconds`), `queue.py` (`WorkerQueue`), `jobs/{process_ifc,calculate_quantities}.py` |
 
 ### Dependency Rules
 
-- `apps/api` and `apps/worker` are thin composition layers; they call `src/` modules.
-- `src/` domain modules never import from `apps/`.
-- Infrastructure concerns (database sessions, object storage, queue clients) are injected or wrapped behind interfaces.
-- Cross-version comparisons operate on stored canonical data, not on re-parsing old IFC files on every request.
+- `domain/` depends only on Python stdlib.
+- `application/` depends on `domain/` and `application/ports.py` abstractions.
+- `infrastructure/` implements `application/` ports and maps ORM ↔ domain (`orm_to_domain` style mappers in `sqlalchemy_uow.py`).
+- `apps/api` and `apps/worker` never import each other; they meet only through `reka_core`.
+- Four model types stay separate: IFC entities (only inside `ifcopenshell_parser.py`), domain dataclasses, SQLAlchemy ORM classes (`orm.py`), and Pydantic schemas (`apps/api/app/schemas/`).
 
 ---
 
-## 6. Data Architecture
+## 5. Data Architecture
 
-### Hybrid Storage Model
+### Six Relational Tables (`orm.py`, migrated via `database/migrations`)
 
-- **PostgreSQL relational tables:** `projects`, `models`, `model_versions`, `elements`, `element_types`, `levels`, `spaces`, `properties`, `quantities`, `materials`, `classifications`, `relationships`, `quality_findings`.
-- **PostgreSQL JSONB columns:** variable/unexpected IFC attributes and property payloads that do not warrant rigid relational columns.
-- **S3 / MinIO object storage:** original IFC files, exported QTO/quality reports, future model visualization caches.
+| Table | Key Columns & Constraints | Notes |
+|---|---|---|
+| `projects` | `id` (PK, string UUID), `name`, `code` (unique), `description`, timestamps | `code` normalized/stripped |
+| `models` | `id` (PK), `project_id` FK, `name`, `source_model_identifier`, `discipline`, `created_at` | Unique `(project_id, source_model_identifier)` |
+| `model_versions` | `id` (PK), `model_id` FK, `version_label`, `source_application`, `ifc_schema`, `export_configuration`, `file_name`, `file_uri`, `file_size_bytes`, `file_hash`, `idempotency_key` (unique, indexed), `status` (indexed), `progress`, `processing_error`, `uploaded_at`, `processed_at` | Immutable revision record |
+| `elements` | `id` (PK), `model_version_id` FK, `global_id`, `ifc_entity_type`, `category` (indexed), `name`, `object_type`, `type_name`, `level_name`, `is_external`, `properties` (JSON), `material_names` (JSON) | Unique `(model_version_id, global_id)` |
+| `quantities` | `id` (PK), `model_version_id` FK, `element_id`, `element_global_id`, `element_category`, `name`, `kind` (indexed), `value`, `unit`, `source_type`, `qset_name`, `is_estimated` | Canonical units `m`, `m2`, `m3` for length/area/volume |
+| `quality_findings` | `id` (PK), `model_version_id` FK, `element_id`, `element_global_id`, `rule_id`, `severity` (indexed), `category`, `message`, `status` (default `open`), `details` (JSON), `detected_at` | Rule-level findings per version |
 
-### Identity, Versioning, and Provenance
+### Identity, Versioning, Provenance
 
-- Every element stores its IFC **`GlobalId`** (`elements.global_id`), unique within a `model_version_id`.
-- Revision comparison matches elements by `GlobalId` across two model versions and classifies them as `added`, `removed`, `changed`, or `unchanged`.
-- Every quantity and property carries:
-  - `model_version_id`
-  - `unit`
-  - source provenance (`source_path`, `qset_name`, or `source_type`)
-  - extraction/derivation method
-
-Full schema details: [docs/data-model.md](./docs/data-model.md).
+- `global_id` is preserved per element and unique within a `model_version_id`.
+- `CompareModelVersionsUseCase` compares two versions by `global_id` and reports `added`, `removed`, `changed`, `unchanged` plus `changed_fields` per modified element (properties, type, level, `IsExternal`, materials — compare tests verify level moves and `IsExternal` toggles).
+- Quantities carry `unit`, `kind`, `source_type`, `qset_name`, and `is_estimated` provenance fields. Extraction currently sources `ifc_quantity` (from IFC `Qto_*` sets) scaled to canonical units (`m`, `m2`, `m3`, `count`); quantities of kind `OTHER` (unrecognized quantity names) are skipped so non-negative/non-empty-unit invariants are never violated. `quantity_kind` and `source_type` enums also define `count`/`weight` and `ifc_property`/`derived` for future extractors.
 
 ---
 
-## 7. Integration Contracts
+## 6. Quality Rules
 
-### REST Submission Contract (v1)
+`RunQualityChecksUseCase` evaluates quality on stored domain data (no IFC re-parse per check) and replaces the version's findings atomically (`uow.findings.replace_for_version`). It requires `status = processed` (returns `EntityNotFoundError` → HTTP 404 otherwise). Four rules run by default:
 
-`POST /api/v1/projects/{project_id}/models`
-
-Multipart form or multipart + JSON metadata:
-
-| Field | Type | Required | Description |
+| `rule_id` | Severity | Category | Trigger |
 |---|---|---|---|
-| `file` | binary (.ifc) | Yes | IFC model file |
-| `source_application` | string | Yes | e.g., `Revit 2026`, `ArchiCAD` |
-| `source_model_identifier` | string | Yes | Stable identifier of the logical model |
-| `model_version_label` | string | No | Human-readable version label |
-| `ifc_schema` | string | No | Declared schema; verified during processing |
-| `export_configuration` | string | No | Export preset / view configuration |
-| `idempotency_key` | string | Yes | Prevents duplicate processing on retries |
+| `IDS-REQUIRED-PROPERTY` | `warning` | `missing_data` | Missing required property by IFC class: `IsExternal` on `IfcWall`/`IfcDoor`/`IfcWindow`; `LoadBearing` on `IfcColumn`/`IfcBeam` |
+| `MODEL-MISSING-TYPE` | `warning` | `consistency` | Element has no `type_name` |
+| `MODEL-MISSING-LEVEL` | `info` | `spatial` | Element is not assigned to a building storey/level (`level_name` empty) |
+| `QTO-MISSING-QUANTITIES` | `info` | `quantities` | Element has zero extracted quantity items |
 
-**202 Accepted response:**
+Findings carry `rule_id`, `severity` (`error`, `warning`, `info`), `category`, `message`, `status` (`open`), and `details` (e.g., `missing_properties` list). Results are exposed via `GET .../quality-findings` (`severity`, `status` filters) and refreshed via `POST .../quality-checks` (also run automatically after IFC processing and aggregated into Project Overview KPIs).
 
-```json
-{
-  "model_version_id": "uuid",
-  "status": "queued",
-  "message": "IFC accepted for processing"
-}
-```
+---
 
-### Core API Surface (MVP Target)
+## 7. Frontend Architecture (`apps/web`)
 
-| Method | Path | Purpose |
+- **Routing & Shell**: Next.js 15 App Router. Persistent `AppShell` with collapsible sidebar (7 workspaces + REKA codename disclaimer), header (breadcrumbs, project selector, version selector, API online/offline badge, theme toggle).
+- **State & Data**:
+  - TanStack Query manages all server state and mutations, with targeted cache invalidation and polling for active processing jobs.
+  - Zustand (`persist` middleware, `lib/store/workspace-store.ts`) stores `selectedProjectId` and `selectedVersionId` in `localStorage` (switching project resets version).
+  - Zustand selectors read persisted state safely on client components.
+- **Design System**:
+  - Semantic HSL channel CSS variables in `styles/themes.css` (`.dark` graphite default + `.light`), token radii/shadows/durations in `styles/tokens.css`, typography variables (Inter sans, Cairo Arabic, Newsreader editorial, JetBrains Mono).
+  - Theme initialized pre-hydration via inline script in `app/layout.tsx` (`localStorage.getItem('reka-theme')`, default `dark`) and toggled via `ThemeToggle`.
+  - Owned shadcn-style primitives in `components/ui/*` using `class-variance-authority` + `tailwind-merge` (`cn`); status indicators always pair icon + text (`StatusBadge`), never color alone.
+  - Fixed category-to-chart-color slot mapping (`lib/utils/chart-colors.ts`) so Walls/Doors/Windows/Slabs/Columns/Beams keep consistent colors across charts.
+  - Plotly loaded client-only (`next/dynamic` `ssr: false`) with theme colors read from computed CSS variables (`components/charts/themed-plot.tsx`).
+
+---
+
+## 8. API Surface (`/api/v1`)
+
+Implemented endpoints:
+
+| Method | Path | Response |
 |---|---|---|
-| `POST` | `/api/v1/projects/{project_id}/models` | Submit IFC for ingestion |
-| `GET` | `/api/v1/model-versions/{id}` | Model version metadata & processing status |
-| `GET` | `/api/v1/model-versions/{id}/elements` | Paginated/filterable element explorer |
-| `GET` | `/api/v1/model-versions/{id}/dashboard` | Aggregated dashboard KPIs |
-| `GET` | `/api/v1/model-versions/{id}/qto` | Quantity takeoff results |
-| `GET` | `/api/v1/model-versions/{id}/quality-findings` | Quality findings list & report |
-| `GET` | `/api/v1/model-versions/{id}/compare/{other_id}` | Revision comparison |
+| `GET` | `/projects` | `list[ProjectResponse]` |
+| `POST` | `/projects` | `ProjectResponse` (`201`) |
+| `GET` | `/projects/{project_id}` | `ProjectDetailResponse` (`project`, `models`, `versions`) |
+| `GET` | `/projects/{project_id}/overview` | `ProjectOverviewResponse` (`?model_version_id=` optional) |
+| `GET` | `/projects/{project_id}/models` | `list[ModelWithVersionsResponse]` |
+| `POST` | `/projects/{project_id}/models` | `UploadIfcResponse` (`202`, includes `model_version_id`, `status`, `model_version`) |
+| `GET` | `/model-versions/{model_version_id}` | `ModelVersionResponse` |
+| `POST` | `/model-versions/{model_version_id}/process` | `ModelVersionResponse` (synchronous run from `queued`/`failed`; `processed` refreshes quality checks; `processing` → `409`) |
+| `GET` | `/model-versions/{model_version_id}/elements` | `ElementListResponse` (`category`, `level`, `search`, `limit<=1000`, `offset`) |
+| `GET` | `/model-versions/{model_version_id}/compare/{other_version_id}` | `VersionComparisonResponse` |
+| `GET` | `/model-versions/{model_version_id}/quantities` | `QuantityReportResponse` (`kind`, `category` filters, `totals_by_kind`) |
+| `GET` | `/model-versions/{model_version_id}/quality-findings` | `QualityReportResponse` (`severity`, `status` filters, `by_severity`) |
+| `POST` | `/model-versions/{model_version_id}/quality-checks` | `QualityReportResponse` |
 
-### Contract Governance
+Domain exceptions are mapped centrally in `main.py`: `EntityNotFoundError` → `404`, `DomainValidationError` → `422`, `InvalidStateTransitionError` → `409`, `DomainError` → `400`.
 
-- OpenAPI specs and shared schemas live in `packages/contracts/`.
-- API paths carry major version prefixes (`/api/v1`).
-- Breaking changes require a new major version and compatibility notes.
-- Future finding exchange with RevitAI Studio uses **BCF** or documented REST endpoints.
+`ProjectOverviewResponse.selected_version` and `recent_versions` serialize `ModelVersionSummary` (`id`, `model_id`, `version_label`, `source_application`, `ifc_schema`, `status`, `progress`, `file_name`, `uploaded_at`, `processed_at`).
 
----
-
-## 8. Open Standards Strategy
-
-| Standard | Use | Implementation Direction |
-|---|---|---|
-| **IFC** | Canonical exchange format between tools | `IfcOpenShell` for parsing and extraction |
-| **IDS** | Information delivery requirements & compliance | `IfcTester` for IDS execution and report generation (JSON/HTML/BCF) |
-| **BCF** | Issue/finding exchange with authoring tools | Export findings with view/element references |
-| **OpenAPI** | Service & integration contract definition | FastAPI OpenAPI + `packages/contracts` |
-
-### IFC Version Compatibility Policy
-
-- IFC 4.3.2.0 (ISO 16739-1:2024) is the latest buildingSMART release, but the platform must **not** force IFC 4.3 in its first release.
-- Revit exporters commonly produce IFC2x3 or IFC4 depending on configuration and version.
-- Support is verified empirically against real Revit exports using IfcOpenShell, especially where geometry-dependent quantities are involved.
-- Prefer explicit IFC `Qto_*` quantity sets and psets where present; mark derived geometry calculations with their method and estimation flag.
+Shared machine-readable contracts live in `packages/contracts/v1/` (`ifc-submission.schema.json`, `model-version-event.schema.json`), alongside FastAPI's generated OpenAPI at `/docs` and `/openapi.json`.
 
 ---
 
-## 9. Background Jobs, Reliability & Scale
+## 9. Reliability, Transactions, and Dev Modes
 
-- **Queue:** Redis-backed worker queue for ingestion, heavy QTO, and report generation.
-- **Idempotency:** re-running a failed job for a `model_version_id` must not create duplicate `elements` (either delete-and-replace staging data for that version in one transaction or upsert by natural keys).
-- **Isolation:** large IFC parsing runs out-of-process from the API so web requests stay responsive.
-- **Resource limits:** configurable upload size caps, parsing timeouts, and memory guardrails.
-- **Evolution path:** because domain logic lives in `src/` behind clean boundaries, heavy subsystems (e.g., geometry processing, IDS validation) can later be extracted into dedicated services only if measured load justifies it.
-
----
-
-## 10. Security & Operations
-
-- Store secrets in environment variables or a secret manager; never commit `.env` files (`.gitignore` enforced).
-- Validate uploaded files (extension, MIME/signature check, size limits, STEP header check).
-- Keep raw IFC files immutable in object storage with versioned object keys.
-- Use database transactions for version persistence.
-- Emit structured logs correlated by `model_version_id` and job ID.
-- Provide health/readiness endpoints (`/health`, `/ready`) checking DB and queue connectivity.
+- **Unit of Work**: all multi-table extraction writes commit atomically per model version via `SqlAlchemyUnitOfWork` (session-per-operation via context manager; rollback on exception).
+- **Queue at-least-once safety**: worker ignores Redis messages whose version is no longer `QUEUED` and sweeps DB `QUEUED` rows each poll cycle, so Redis message loss does not strand uploads.
+- **Zero-dependency local mode**: unset `REKA_REDIS_URL` + default SQLite means the entire platform runs on one API process + Next dev server without external services; tests use `InMemoryUnitOfWork` / SQLite UoW with `InMemoryJobQueue` or `WorkerQueue`.
+- **Health**: `/health` returns service liveness metadata; `/ready` queries `list_projects` and returns `200 {"status":"ready"}` or `503`.
 
 ---
 
-## 11. Testing & Verification Strategy
+## 10. Testing Strategy (Implemented)
 
-1. **Unit tests** (`tests/unit`) — unit conversions, property extraction, quantity math, diff algorithms.
-2. **Integration tests** (`tests/integration`) — API upload -> queue -> worker -> database -> query endpoints.
-3. **IFC fixtures** (`tests/fixtures`) — small controlled IFC files and real Revit-exported samples (kept small and license-clean).
-4. **Reference validation** — compare platform quantities, counts, and spatial containment against known Revit schedules to verify units and correctness.
-5. **Revision fixtures** — pairs of model versions with known added/removed/modified elements to verify comparison accuracy.
+- **Unit tests** (`tests/unit/`): domain invariants and state transitions, canonical unit scaling, ingestion idempotency and size limits, quality rules, revision comparison logic.
+- **Integration tests** (`tests/integration/`):
+  - `test_api_overview.py` — FastAPI `TestClient` project list/create/detail/overview endpoints against seeded data.
+  - `test_ifc_pipeline.py` — parametrized over `in_memory` and `sqlite` UoWs: uploads `tests/fixtures/sample_rev1.ifc`, runs worker queue, verifies overview/elements/quantities/quality, uploads `sample_rev2.ifc` (verifying idempotency behavior on repeated keys), runs worker again, and asserts revision diff `removed_count == 1`, `added_count == 2`, `changed_count >= 2`.
+- **Fixtures** (`tests/fixtures/ifc_builder.py`): programmatic IFC4 generation with `ifcopenshell` (millimetre length unit to verify scaling to metres, storeys `Level 1`/`Level 2`, Psets/Qtos, `Concrete C30/37` material associations, known defects on wall 5 and slab 2). No external IFC binary dependencies required.
+
+Run: `.\.venv\Scripts\python.exe -m pytest -q` → **30 passed**.
 
 ---
 
-## 12. Architectural Decision Records (Summary)
+## 11. Architectural Decision Records
 
 | ID | Decision | Rationale | Consequences |
 |---|---|---|---|
-| ADR-001 | Separate repository from RevitAI Studio | Clear ownership, independent release cycles, clean portfolio boundary | Requires documented API/versioned contracts |
-| ADR-002 | IFC as primary exchange format | Vendor-neutral, open standard, works across BIM tools | Must handle exporter-specific IFC quirks |
-| ADR-003 | Modular monolith + worker, not microservices | Faster delivery, simpler debugging and transactions, async processing where needed | Requires module discipline in `src/` |
-| ADR-004 | Canonical model in PostgreSQL + JSONB | Queryable relationships with flexible property storage | Schema design and migrations needed |
-| ADR-005 | Raw IFC in object storage, not DB blobs | Decouples large binary storage from relational queries | Needs storage lifecycle management |
-| ADR-006 | `GlobalId` + immutable `ModelVersion`s | Enables reliable revision comparison and auditability | Increases storage per version (acceptable) |
-| ADR-007 | Model quality & versioning built into core | Prevents rework and makes analytics trustworthy | Must design provenance fields early |
-| ADR-008 | Data engine before AI features | Avoids AI recommendations on unreliable data | AI deferred until data accuracy is proven |
-| ADR-009 | Open standards (IDS, BCF, OpenAPI) | Avoids reinventing validation and issue formats | Align checks and contracts to standard specs |
+| ADR-001 | Separate repository from RevitAI Studio | Independent release cycles and ownership | Integrate via IFC, REST, versioned contracts |
+| ADR-002 | IFC as primary exchange format via IfcOpenShell | Vendor-neutral, open standard | Handle exporter-specific Pset/Qto variations |
+| ADR-003 | Modular monolith + worker, Clean Architecture (not MVC, not microservices) | Transactional integrity, simple local run, testable pure domain | Module discipline and ports required |
+| ADR-004 | Shared `reka_core` package for domain, use cases, adapters, `AppContainer`, and `AppSettings` | API and worker share identical business logic; avoids `app` package name collision between `apps/api` and `apps/worker` | `reka_core` must never import from `apps.*` |
+| ADR-005 | PostgreSQL for multi-process deployment, SQLite for zero-config dev/tests; JSON columns for Psets | Portable schema, simple developer onboarding | JSON queries not indexed like relational columns |
+| ADR-006 | Raw IFC in storage port (`LocalFileStorage` now, MinIO/S3 adapter path) | Keep binary payloads out of relational tables | Multi-container deployments share `reka_storage` volume until S3 adapter lands |
+| ADR-007 | Immutable `ModelVersion` + `GlobalId` diffing | Auditable history and fast stored-data comparison | Per-version storage growth (expected) |
+| ADR-008 | Redis list queue with DB `QUEUED` sweep and `LocalThreadJobQueue` dev fallback | Resilient job execution plus frictionless local dev | Workers must tolerate duplicate delivery |
+| ADR-009 | REKA codename distinct from `bim-project-intelligence` repo name | UI brand exploration without premature trademark commitment | Brand clearance needed before commercial naming |
+| ADR-010 | Data engine before AI, IDS/BCF later phases | Analytics and quality findings must be deterministic first | IfcTester IDS and BCF export deferred to roadmap phases |
 
 ---
 
 ## Related Documents
 
-- [README.md](./README.md) — Project overview and quick start context
-- [docs/product-vision-and-requirements.md](./docs/product-vision-and-requirements.md)
-- [docs/system-architecture.md](./docs/system-architecture.md)
-- [docs/data-model.md](./docs/data-model.md)
-- [docs/roadmap-and-mvp.md](./docs/roadmap-and-mvp.md)
+- [README.md](./README.md) — Overview, quick start, Docker Compose, env vars
+- [docs/README.md](./docs/README.md) — Full documentation index
+- [docs/architecture/BACKEND_ARCHITECTURE.md](./docs/architecture/BACKEND_ARCHITECTURE.md) — Detailed Clean Architecture rules
+- [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) — REKA Design System specification
+- [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md) — Brand and codename governance
+- [docs/data-model.md](./docs/data-model.md), [docs/roadmap-and-mvp.md](./docs/roadmap-and-mvp.md) — Baseline design documents

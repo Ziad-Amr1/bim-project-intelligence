@@ -1,0 +1,74 @@
+:root,
+.light {
+  --background: 210 20% 97%;
+  --surface: 0 0% 100%;
+  --surface-elevated: 210 20% 98%;
+  --foreground: 220 20% 13%;
+  --muted: 214 20% 93%;
+  --muted-foreground: 218 12% 38%;
+  --border: 218 16% 86%;
+
+  --primary: 173 72% 28%;
+  --primary-foreground: 0 0% 100%;
+  --primary-muted: 173 45% 92%;
+  --ring: 173 72% 28%;
+
+  --accent: 212 72% 40%;
+  --accent-foreground: 0 0% 100%;
+
+  --success: 152 62% 28%;
+  --success-foreground: 0 0% 100%;
+  --warning: 32 92% 32%;
+  --warning-foreground: 0 0% 100%;
+  --info: 212 76% 40%;
+  --info-foreground: 0 0% 100%;
+  --destructive: 0 66% 44%;
+  --destructive-foreground: 0 0% 100%;
+  --status-error: 0 66% 44%;
+
+  --chart-1: 173 68% 32%;
+  --chart-2: 212 72% 46%;
+  --chart-3: 262 52% 54%;
+  --chart-4: 32 84% 46%;
+  --chart-5: 152 54% 38%;
+  --chart-6: 344 64% 50%;
+
+  --shadow-surface: 0 1px 2px rgb(15 23 42 / 0.05);
+  --shadow-dropdown: 0 8px 24px rgb(15 23 42 / 0.12);
+  --shadow-modal: 0 20px 50px rgb(15 23 42 / 0.18);
+}
+
+.dark {
+  --background: 220 14% 8%;
+  --surface: 220 12% 11%;
+  --surface-elevated: 220 11% 14%;
+  --foreground: 210 20% 94%;
+  --muted: 220 10% 17%;
+  --muted-foreground: 218 10% 67%;
+  --border: 220 10% 20%;
+
+  --primary: 173 62% 45%;
+  --primary-foreground: 180 40% 8%;
+  --primary-muted: 173 38% 16%;
+  --ring: 173 62% 45%;
+
+  --accent: 212 75% 62%;
+  --accent-foreground: 220 20% 10%;
+
+  --success: 152 55% 56%;
+  --success-foreground: 150 40% 9%;
+  --warning: 38 88% 62%;
+  --warning-foreground: 36 60% 10%;
+  --info: 212 78% 66%;
+  --info-foreground: 214 50% 10%;
+  --destructive: 0 60% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --status-error: 2 78% 66%;
+
+  --chart-1: 173 62% 48%;
+  --chart-2: 212 78% 64%;
+  --chart-3: 264 62% 70%;
+  --chart-4: 38 88% 62%;
+  --chart-5: 152 54% 56%;
+  --chart-6: 344 70% 68%;
+}

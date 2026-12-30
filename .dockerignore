@@ -1,0 +1,17 @@
+.venv
+.git
+.gitignore
+.pytest_cache
+.ruff_cache
+.mypy_cache
+__pycache__
+*.pyc
+*.db
+storage
+node_modules
+apps/web/node_modules
+apps/web/.next
+apps/web/out
+apps/web/.turbo
+docs
+tests

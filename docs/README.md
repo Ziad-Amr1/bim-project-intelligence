@@ -1,45 +1,48 @@
-# BIM Project Intelligence — Documentation
+# REKA — Documentation
 
-This folder contains the initial product and technical documentation for **BIM Project Intelligence**, a BIM data and analytics platform designed to complement **RevitAI Studio**.
+This folder contains the product, design, data, and architecture documentation for **REKA (BIM Project Intelligence Platform)**, hosted in the `bim-project-intelligence` repository.
 
-## Purpose
-
-BIM Project Intelligence turns BIM model data into structured, queryable, and decision-ready project information. The platform focuses on ingestion, normalization, analytics, quality checking, quantity takeoff, and project intelligence rather than in-model authoring.
+> **Codename notice:** REKA is currently an **internal codename**. Preliminary searches found existing uses such as Reka UI and REKA App Builder, so trademark and domain clearance is required before commercial adoption.
 
 ## Documentation Map
 
+### Product & Design
+
 | Document | Description |
 |---|---|
-| [Product Vision & Requirements](./product-vision-and-requirements.md) | Product rationale, goals, scope, target value, and strategic decisions |
-| [System Architecture](./system-architecture.md) | System design, technology stack, repository structure, and integration approach |
-| [Data Model](./data-model.md) | Canonical BIM data model, storage strategy, versioning, and traceability |
-| [Roadmap & MVP](./roadmap-and-mvp.md) | Delivery phases, MVP scope, acceptance criteria, and validation strategy |
+| [PRODUCT_IDENTITY.md](./PRODUCT_IDENTITY.md) | Product definition, REKA codename status, brand vs repository name, users, workspaces, integrations |
+| [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) | REKA Design System: frontend stack, shadcn/ui, Lucide, semantic tokens, dark/light themes, typography, accessibility |
+| [product-vision-and-requirements.md](./product-vision-and-requirements.md) | Original product vision, goals, scope, RevitAI Studio integration, requirements |
 
-## Product Positioning
+### Architecture & Data
 
-The recommended product structure is an ecosystem of two independent products with a clear integration contract:
+| Document | Description |
+|---|---|
+| [architecture/BACKEND_ARCHITECTURE.md](./architecture/BACKEND_ARCHITECTURE.md) | Modular Monolith + Clean Architecture, layers, 4 model types, `reka_core` structure, async IFC flow |
+| [system-architecture.md](./system-architecture.md) | System design, technology stack, deployment, integration approach |
+| [data-model.md](./data-model.md) | Canonical BIM data model, entities, storage strategy, versioning, provenance |
 
-- **RevitAI Studio** — authoring, automation, and in-Revit assistance.
-- **BIM Project Intelligence** — BIM data extraction, analytics, quality, quantities, cost, and project control.
+### Planning
 
-The two products should integrate through open standards and documented APIs, not through shared internal code or a shared database.
+| Document | Description |
+|---|---|
+| [roadmap-and-mvp.md](./roadmap-and-mvp.md) | 6 delivery phases, MVP scope, acceptance criteria, testing strategy |
+| [../ARCHITECTURE.md](../ARCHITECTURE.md) | Root-level architecture summary and ADRs |
 
-## Core Strategic Decisions
+## Brand & Repository Mapping
 
-1. Build BIM Project Intelligence as a **separate repository** from RevitAI Studio.
-2. Use **IFC as the primary exchange layer** to avoid a Revit-only platform.
-3. Start with a **reliable, testable data engine** before adding AI features.
-4. Treat **model versioning** and **data quality** as foundational capabilities, not later add-ons.
-5. Prefer a **modular monolith + background worker** over premature microservices.
+| Item | Value |
+|---|---|
+| Product Codename (UI display) | **REKA** |
+| Product Descriptor | **BIM Project Intelligence Platform** |
+| Tagline | Understand your building. Transform your project data. |
+| GitHub Repository | `bim-project-intelligence` |
+| Core Backend Package | `reka_core` |
 
-## Status
+## Key Architectural Decisions
 
-This documentation captures the initial planning baseline. The recommended next step is to finalize:
-
-- Product Requirements Document (PRD)
-- System Architecture Specification
-- Technical Roadmap
-- Database schema and migration plan
-- API contracts and data acceptance tests
-
-before implementation begins.
+1. **Product identity is separate from repository name** — REKA in the UI, `bim-project-intelligence` on GitHub.
+2. **Complete workspace-based frontend** — Overview, Projects, Model Explorer, Quantities & Cost, Quality & Validation, Model Versions, Analytics.
+3. **REKA Design System** — Next.js, TypeScript, Tailwind CSS, shadcn/ui (owned code), Lucide React, TanStack Query/Table, semantic CSS variable tokens, dark-first theme.
+4. **Backend is Modular Monolith + Clean Architecture** — not literal MVC; `APIRouter` acts as controller, with clear separation of IFC entities, Domain entities, SQLAlchemy ORM models, and Pydantic schemas.
+5. **Shared core logic (`src/reka_core`)** — used by both FastAPI (`apps/api`) and background worker (`apps/worker`).

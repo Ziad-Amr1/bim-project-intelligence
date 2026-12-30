@@ -1,0 +1,95 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: reka
+      POSTGRES_PASSWORD: reka
+      POSTGRES_DB: reka
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reka -d reka"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: reka
+      MINIO_ROOT_PASSWORD: reka-secret-key
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      REKA_DATABASE_URL: postgresql+psycopg://reka:reka@postgres:5432/reka
+      REKA_REDIS_URL: redis://redis:6379/0
+      REKA_STORAGE_DIR: /data/storage
+      REKA_CREATE_TABLES_ON_STARTUP: "false"
+      REKA_SEED_DEMO_DATA: "true"
+      REKA_CORS_ORIGINS: '["http://localhost:3000","http://127.0.0.1:3000"]'
+    command: >
+      sh -c "alembic upgrade head && uvicorn app.main:app --app-dir apps/api --host 0.0.0.0 --port 8000"
+    volumes:
+      - reka_storage:/data/storage
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    environment:
+      REKA_DATABASE_URL: postgresql+psycopg://reka:reka@postgres:5432/reka
+      REKA_REDIS_URL: redis://redis:6379/0
+      REKA_STORAGE_DIR: /data/storage
+    volumes:
+      - reka_storage:/data/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  minio_data:
+  reka_storage:
