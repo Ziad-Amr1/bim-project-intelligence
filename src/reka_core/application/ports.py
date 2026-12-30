@@ -1,4 +1,4 @@
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 from uuid import UUID
 
 from reka_core.domain.elements.entities import Element, Level
@@ -78,6 +78,7 @@ class FileStorage(Protocol):
     def read(self, object_uri: str) -> bytes: ...
 
 
+@runtime_checkable
 class JobQueue(Protocol):
     def enqueue_ifc_processing(self, model_version_id: UUID) -> str: ...
 
