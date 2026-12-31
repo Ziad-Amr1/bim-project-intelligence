@@ -2,8 +2,9 @@
 
 > **Understand your building. Transform your project data.**
 
+[![CI](https://github.com/Ziad-Amr1/bim-project-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/Ziad-Amr1/bim-project-intelligence/actions/workflows/ci.yml)
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
-![Status](https://img.shields.io/badge/Status-Working%20MVP%20Vertical%20Slice-2ea44f)
+![Status](https://img.shields.io/badge/Status-Public%20Testing%20Pre--Release-orange)
 ![IFC](https://img.shields.io/badge/Standard-IFC%20(IFC2x3%20%26%20IFC4)-1f6feb)
 ![Stack](https://img.shields.io/badge/Stack-FastAPI%20%7C%20Next.js%2015%20%7C%20PostgreSQL-2ea44f)
 
@@ -31,7 +32,74 @@ The platform is implemented end to end and verified by automated tests and live 
 - **Next.js frontend (`apps/web`)**: all 7 REKA workspaces (`/`, `/projects`, `/models`, `/quantities`, `/quality`, `/versions`, `/analytics`) built on the REKA Design System (Tailwind CSS, owned shadcn-style UI primitives, Lucide icons, TanStack Query & Table, Plotly charts, Zustand workspace selection, dark-first theme with light toggle).
 - **Database migrations**: Alembic setup in `database/migrations` (`alembic upgrade head`).
 - **Contracts**: versioned JSON Schema contracts in `packages/contracts/v1`.
-- **Tests**: 30 unit and integration tests covering domain rules, units, ingestion idempotency, quality rules, revision comparison, and full upload → queue → worker → overview pipeline over both in-memory and SQLite stores.
+- **Tests**: automated unit + integration suite covering domain rules, units, ingestion idempotency, upload size limits, local storage containment/atomicity, quality rules, revision comparison, Alembic migration upgrade/downgrade and drift checks, and the full upload → queue → worker → overview pipeline over both in-memory and SQLite stores. CI runs `pytest` plus `alembic check` on every push and pull request.
+
+---
+
+## Screenshots & Demo
+
+Real captures from the running application (seeded demo project, `Horizon Business Park - Tower B`):
+
+| Overview dashboard | Model Explorer |
+|---|---|
+| ![REKA Overview Dashboard](./docs/images/dashboard.png) | ![REKA Model Explorer](./docs/images/models.png) |
+
+| Quantity Takeoff | Revision Compare |
+|---|---|
+| ![REKA Quantity Takeoff](./docs/images/quantities.png) | ![REKA Version Comparison](./docs/images/versions.png) |
+
+| Model Quality Report | Analytics |
+|---|---|
+| ![REKA Model Quality Report](./docs/images/quality.png) | ![REKA Analytics](./docs/images/analytics.png) |
+
+A short walkthrough montage compiled from real live-app captures is available as [GIF](./docs/images/reka-walkthrough.gif) and [MP4](./docs/images/reka-walkthrough.mp4). Provenance and verification notes for all media: [docs/images/README.md](./docs/images/README.md).
+
+---
+
+## Architecture at a Glance
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>Next.js 15 workspaces"]
+    Web["apps/web<br/>Next.js App Router<br/>TanStack Query / Zustand"]
+    API["apps/api<br/>FastAPI REST /api/v1"]
+    Core["src/reka_core<br/>Domain + Application use cases<br/>(Clean Architecture core)"]
+    DB[("SQLAlchemy + Alembic<br/>SQLite (local) / PostgreSQL")]
+    Queue{"JobQueue port"}
+    Redis[("Redis 7 list queue")]
+    LocalQ["LocalThreadJobQueue<br/>(in-process threads)"]
+    Worker["apps/worker<br/>Redis drain + DB QUEUED sweep"]
+    IFC["IfcOpenShell parser<br/>units + properties + Qto_*"]
+    Store[("LocalFileStorage<br/>atomic writes + containment")]
+
+    Browser --> Web
+    Web -->|"REST JSON (NEXT_PUBLIC_API_URL)"| API
+    API --> Core
+    Core --> DB
+    Core --> Store
+    Core --> Queue
+    Queue --> Redis
+    Queue --> LocalQ
+    Redis --> Worker
+    LocalQ --> Core
+    DB --> Worker
+    Worker --> IFC
+    IFC --> DB
+```
+
+Dependency direction is strictly inward: `domain` and `application` never import FastAPI, SQLAlchemy, Redis, or IfcOpenShell (enforced by AST architecture tests). Both API and worker compose adapters through `AppContainer`.
+
+```text
+bim-project-intelligence/
+├── apps/            # api (FastAPI), worker (background jobs), web (Next.js 15)
+├── src/reka_core/   # domain, application, infrastructure, bootstrap (shared Python package)
+├── database/        # Alembic migrations
+├── packages/        # Versioned JSON Schema contracts
+├── tests/           # Unit + integration + migration tests
+├── launcher/        # Windows launcher (GUI + CLI)
+├── docs/            # Architecture, tester guide, QA report, screenshots
+└── .github/         # CI workflow, issue forms, PR template
+```
 
 ---
 
@@ -197,7 +265,7 @@ Settings use the `REKA_` prefix (`AppSettings` in `src/reka_core/core/settings.p
 | `REKA_CREATE_TABLES_ON_STARTUP` | `true` | Create SQLAlchemy tables directly on startup (set `false` when Alembic manages schema) |
 | `REKA_SEED_DEMO_DATA` | `true` | Seed the demo project with two processed IFC revisions (API only; worker sets this to `false`) |
 | `REKA_CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Comma-separated or JSON list of allowed origins |
-| `REKA_MAX_UPLOAD_SIZE_MB` | `500` | Maximum IFC upload size in megabytes |
+| `REKA_MAX_UPLOAD_SIZE_MB` | `500` | Maximum IFC upload size in megabytes (enforced with HTTP `413` during streaming read) |
 | `NEXT_PUBLIC_API_URL` (web) | `http://localhost:8000` | Base URL used by browser-side API client |
 
 ---
@@ -225,7 +293,7 @@ From the repo root (using `.venv`):
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Expected: **30 passed**. Coverage includes domain invariants, unit scaling, ingestion idempotency, quality rules, revision diffing, API overview endpoints, and a parametrized end-to-end pipeline test over in-memory and SQLite persistence using worker queue execution and real generated IFC4 fixtures.
+See [docs/QA_REPORT.md](./docs/QA_REPORT.md) for the latest verified local test count, commands, and known environment caveats. Coverage includes domain invariants, unit scaling, ingestion idempotency, upload size limits (`413`/`422`), local storage path security and atomic writes, quality rules, revision diffing, API overview endpoints, and a parametrized end-to-end pipeline test over in-memory and SQLite persistence using worker queue execution and real generated IFC4 fixtures.
 
 ### Frontend
 
@@ -292,14 +360,33 @@ Integration boundaries:
 
 ---
 
-## Documentation
+## Known Limitations (Public Pre-Release)
 
+Read these before testing or deploying REKA outside your machine:
+
+- **Codename only:** "REKA" is not a trademark-cleared brand. See [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md).
+- **No authentication or multi-tenancy yet.** Do not expose the API or web app on a public network without an authenticated reverse proxy/VPN. See [SECURITY.md](./SECURITY.md).
+- **IFC Base Quantities must be exported.** REKA reads `Qto_*` sets from the IFC file; it does not compute geometry-derived volumes/areas itself. If your Revit export has Base Quantities disabled, quantity reports are empty and the `QTO-MISSING-QUANTITIES` rule flags all elements. Enable **Base Quantities** in your IFC export settings for meaningful QTO.
+- **Memory footprint on large models:** an isolated parse of a 115 MB IFC2x3 benchmark model (15,598 elements) peaked at ~834 MB working set and took ~17 s on a desktop CPU. Avoid running many heavy parses concurrently on small machines.
+- **Upload bytes are buffered in memory before save:** the HTTP boundary now enforces `REKA_MAX_UPLOAD_SIZE_MB` (HTTP `413`) and rejects empty files (`422`), but the accepted file bytes are still held in memory during hashing and `LocalFileStorage.save`. Chunked streaming directly to disk is on the [roadmap](./ROADMAP.md).
+- **Worker crash recovery is limited:** `apps/worker` drains Redis and sweeps `QUEUED` rows, but there is no lease/heartbeat timeout yet to reclaim a job stuck in `PROCESSING` if a worker process is killed mid-parse.
+- **Unrecognized quantity units:** symbolic `unit` attributes from IFC psets are surfaced for provenance; unknown/non-standard unit tokens raise a domain error during normalization if used as canonical quantity units (see tests in `tests/unit/test_units.py`).
+
+---
+
+## Documentation & Community
+
+- [docs/TESTER_GUIDE.md](./docs/TESTER_GUIDE.md) — How to run, what to test, and how to report issues
+- [docs/QA_REPORT.md](./docs/QA_REPORT.md) — Latest QA verification results and limitations
+- [docs/RELEASE_NOTES_0.2.0-alpha.1.md](./docs/RELEASE_NOTES_0.2.0-alpha.1.md) — Release notes for pre-release `0.2.0-alpha.1`
+- [CONTRIBUTING.md](./CONTRIBUTING.md) — Local setup, architecture rules, PR workflow
+- [ROADMAP.md](./ROADMAP.md), [CHANGELOG.md](./CHANGELOG.md), [SECURITY.md](./SECURITY.md), [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
+- [launcher/README.md](./launcher/README.md) — Windows launcher usage and packaging
 - [docs/README.md](./docs/README.md) — Documentation index
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — System architecture, data model, queues, and ADRs
 - [docs/architecture/BACKEND_ARCHITECTURE.md](./docs/architecture/BACKEND_ARCHITECTURE.md) — Clean Architecture layers and dependency rules
 - [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md) — Brand vs repository identity and trademark status
 - [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) — REKA Design System tokens and UI standards
-- [docs/data-model.md](./docs/data-model.md), [docs/system-architecture.md](./docs/system-architecture.md), [docs/roadmap-and-mvp.md](./docs/roadmap-and-mvp.md) — Original design baseline documents
 - [packages/contracts/README.md](./packages/contracts/README.md), [database/README.md](./database/README.md)
 
 ---
