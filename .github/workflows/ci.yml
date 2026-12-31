@@ -74,3 +74,6 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: http://localhost:8000
         run: pnpm run build
+
+      - name: Verify lockfile unchanged
+        run: git diff --exit-code -- pnpm-lock.yaml

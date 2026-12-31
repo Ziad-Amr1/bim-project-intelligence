@@ -1,7 +1,7 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
-COPY package.json .npmrc package-lock.json* pnpm-lock.yaml* ./
-RUN corepack enable && pnpm install --no-frozen-lockfile
+COPY package.json pnpm-workspace.yaml .npmrc package-lock.json* pnpm-lock.yaml* ./
+RUN corepack enable && corepack prepare pnpm@12.4.1 --activate && pnpm install --frozen-lockfile
 
 FROM node:22-alpine AS builder
 WORKDIR /app

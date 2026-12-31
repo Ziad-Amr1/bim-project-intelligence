@@ -1,0 +1,8 @@
+# pnpm v11+/v12 build-script and run policy.
+# es5-ext postinstall only prints a non-essential notice; explicitly deny it so
+# installs stay deterministic without executing third-party lifecycle scripts.
+allowBuilds:
+  es5-ext: false
+
+# Never auto-install during `pnpm run` / `pnpm exec`; run explicit installs first.
+verifyDepsBeforeRun: false

@@ -1,0 +1,14 @@
+Self-hosted font subset files for REKA (BIM Project Intelligence Platform)
+===========================================================================
+
+Files in this directory are WOFF2 subsets of open-source fonts originally fetched
+from Google Fonts via Next.js `next/font/google` and now served locally so builds
+work without internet access to fonts.googleapis.com.
+
+All four font families are licensed under the SIL Open Font License, Version 1.1:
+https://openfontlicense.org/
+
+- Inter (Inter Project Authors): https://github.com/rsms/inter
+- Cairo (Mohamed Gaber, The Cairo Project Authors): https://github.com/Gue3bara/Cairo
+- Newsreader (Production Type): https://github.com/productiontype/Newsreader
+- JetBrains Mono (JetBrains): https://github.com/JetBrains/JetBrainsMono

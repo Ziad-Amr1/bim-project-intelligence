@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Architecture diagrams and real UI screenshots in project documentation.
 
 ### Fixed
+- Self-hosted the Inter, Cairo, Newsreader, and JetBrains Mono variable font subsets (`apps/web/public/fonts/`, `styles/fonts.css`) so `next build` works offline and never fails fetching Google Fonts from `fonts.googleapis.com`.
+- Added `apps/web/pnpm-workspace.yaml` (`allowBuilds: { es5-ext: false }`, `verifyDepsBeforeRun: false`) and `packageManager`-independent pnpm `12.4.1` pinning in `Dockerfile` so fresh `pnpm install --frozen-lockfile` succeeds under pnpm 12's strict dependency build review without mutating `pnpm-lock.yaml`.
 - Tracked required frontend modules in `apps/web/lib/api/` and `apps/web/lib/store/` that had been excluded by an unanchored Python `lib/` ignore rule, which previously broke clean-clone builds.
 - Tracked `src/reka_core/infrastructure/storage/` (`__init__.py`, `local.py`) that had been excluded by an unanchored `storage/` ignore rule.
 - Narrowed pytest warning filter to the specific upstream Starlette `TestClient` deprecation instead of ignoring all deprecations.
