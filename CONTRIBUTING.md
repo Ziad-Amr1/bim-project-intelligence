@@ -2,7 +2,7 @@
 
 Thank you for considering a contribution. REKA is an early-stage BIM data platform in public testing; clear bug reports, reproducible IFC edge cases (sanitized), and focused pull requests are especially valuable.
 
-> **Codename notice:** REKA is a codename, not a cleared commercial trademark. Keep the codename notice intact in documentation and UI.
+> **Brand & trademark notice:** REKA is the official product brand, **not a trademark-cleared or registered trademark**. Keep that legal status accurate (do not claim trademark registration/clearance). Use only official brand files per [docs/BRAND_ASSETS.md](./docs/BRAND_ASSETS.md) — never recolor, crop, stretch, or redraw logo artwork, and never modify originals in `branding/` or `github/`.
 
 ## Code of Conduct
 

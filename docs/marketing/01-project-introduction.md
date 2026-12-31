@@ -5,13 +5,17 @@
 
 ---
 
+<p align="center">
+  <img src="../../github/README-banner.svg" alt="REKA — BIM Project Intelligence Platform" width="1280" height="320" />
+</p>
+
 ## Title
 
 Show & tell: REKA (BIM Project Intelligence) — an open-source IFC ingestion, model quality, and revision-diffing platform in pre-release testing
 
 Hi everyone — I built an open-source BIM data platform and I'm looking for a small group of external testers and collaborators to break it on real workflows.
 
-**What it is:** REKA (working codename, repository `bim-project-intelligence`) is a web platform that ingests open **IFC** models (IFC2x3 and IFC4), turns them into versioned canonical BIM data in PostgreSQL or SQLite, and gives you tools to explore elements, review quantities, run deterministic quality checks, and compare revisions.
+**What it is:** REKA — **BIM Project Intelligence Platform** (repository `bim-project-intelligence`) is a web platform that ingests open **IFC** models (IFC2x3 and IFC4), turns them into versioned canonical BIM data in PostgreSQL or SQLite, and gives you tools to explore elements, review quantities, run deterministic quality checks, and compare revisions.
 
 - **Repo:** https://github.com/Ziad-Amr1/bim-project-intelligence
 - **License:** Apache-2.0
@@ -34,7 +38,7 @@ Hi everyone — I built an open-source BIM data platform and I'm looking for a s
 
 **Known limitations I'm not hiding:**
 - No authentication or multi-tenancy yet — run it locally only.
-- "REKA" is an internal codename; trademark clearance is still pending (shown in the UI).
+- REKA is the product brand (official brand kit applied across the web app and Windows launcher), not a trademark-cleared or registered trademark — formal trademark clearance is still pending before commercial adoption.
 - Large IFC models are memory-hungry (a 115 MB IFC2x3 test model peaked around ~834 MB RAM in isolated parsing).
 - Worker crash/lease recovery for jobs stuck mid-parse isn't implemented yet.
 

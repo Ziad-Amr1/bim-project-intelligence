@@ -1,26 +1,34 @@
-# REKA — BIM Project Intelligence Platform
-
-> **Understand your building. Transform your project data.**
+<p align="center">
+  <img src="./github/README-banner.svg" alt="REKA — BIM Project Intelligence Platform" width="1280" height="320" />
+</p>
 
 [![CI](https://github.com/Ziad-Amr1/bim-project-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/Ziad-Amr1/bim-project-intelligence/actions/workflows/ci.yml)
-![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
-![Status](https://img.shields.io/badge/Status-Public%20Testing%20Pre--Release-orange)
-![IFC](https://img.shields.io/badge/Standard-IFC%20(IFC2x3%20%26%20IFC4)-1f6feb)
-![Stack](https://img.shields.io/badge/Stack-FastAPI%20%7C%20Next.js%2015%20%7C%20PostgreSQL-2ea44f)
+![License](https://img.shields.io/badge/License-Apache_2.0-6D28D9.svg)
+![Status](https://img.shields.io/badge/Status-Pre--Release%20Testing-orange)
+![IFC](https://img.shields.io/badge/Standard-IFC%20(IFC2x3%20%26%20IFC4)-6D28D9)
+![Stack](https://img.shields.io/badge/Stack-FastAPI%20%7C%20Next.js%2015%20%7C%20PostgreSQL-110F1C)
 
-**REKA** is the product codename for **BIM Project Intelligence Platform**, hosted in the `bim-project-intelligence` repository. It ingests IFC models and turns them into versioned, queryable canonical BIM data for project dashboards, element exploration, quantity takeoff, model quality auditing, and revision comparison.
+**REKA** is the official product brand for **BIM Project Intelligence Platform**, hosted in the `bim-project-intelligence` repository. It ingests IFC models and turns them into versioned, queryable canonical BIM data for project dashboards, element exploration, quantity takeoff, model quality auditing, and revision comparison.
 
-> **Codename notice:** REKA is an **internal codename only**, not a cleared commercial trademark. Existing software uses include Reka UI and REKA App Builder; trademark and domain clearance is required before commercial adoption. The UI displays a codename notice in the sidebar. See [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md).
+<p align="center">
+  <img src="./github/section-divider.svg" alt="" width="1280" height="24" />
+</p>
+
+> **Brand & legal notice:** REKA is the official product brand supplied by the project owner (brand kit in `branding/` and `github/`), integrated across the web UI, Windows launcher, and documentation. It is **not a trademark-cleared or registered trademark**: preliminary searches found existing software uses including Reka UI and REKA App Builder, so formal trademark and domain clearance is still required before commercial adoption. Local pre-release builds run without authentication — do not expose ports. See [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md).
 
 | Identity layer | Value |
 |---|---|
-| Product codename (UI display) | **REKA** |
+| Product brand (UI display) | **REKA** |
 | Product descriptor | **BIM Project Intelligence Platform** |
-| Tagline | Understand your building. Transform your project data. |
+| Brand lockup tagline | `BIM PROJECT INTELLIGENCE PLATFORM` |
+| Positioning tagline | Understand your building. Transform your project data. |
+| Primary brand color | Primary Purple `#8B5CF6` (accents) · Deep Purple `#6D28D9` (primary actions) · Off White `#F3F1ED` |
 | GitHub repository | `bim-project-intelligence` |
 | Python core package | `reka_core` |
 
----
+<p align="center">
+  <img src="./github/section-divider.svg" alt="" width="1280" height="24" />
+</p>
 
 ## Current Status: Implemented MVP Vertical Slice
 
@@ -38,11 +46,19 @@ The platform is implemented end to end and verified by automated tests and live 
 
 ## Screenshots & Demo
 
-Real captures from the running application (seeded demo project, `Horizon Business Park - Tower B`):
+Real captures from the running branded application and Windows launcher (seeded demo project, `Horizon Business Park - Tower B`):
 
-| Overview dashboard | Model Explorer |
+| Workspace Access screen | Overview dashboard |
 |---|---|
-| ![REKA Overview Dashboard](./docs/images/dashboard.png) | ![REKA Model Explorer](./docs/images/models.png) |
+| ![REKA Workspace Access screen](./docs/images/login.png) | ![REKA Overview Dashboard](./docs/images/dashboard.png) |
+
+| Windows Launcher GUI | Windows Launcher Splash |
+|---|---|
+| ![REKA Windows Launcher](./docs/images/launcher.png) | ![REKA Windows Launcher Splash](./docs/images/launcher-splash.png) |
+
+| Overview dashboard (alternate light view) | Model Explorer |
+|---|---|
+| ![REKA Light Theme](./docs/images/dashboard-light.png) | ![REKA Model Explorer](./docs/images/models.png) |
 
 | Quantity Takeoff | Revision Compare |
 |---|---|
@@ -364,7 +380,7 @@ Integration boundaries:
 
 Read these before testing or deploying REKA outside your machine:
 
-- **Codename only:** "REKA" is not a trademark-cleared brand. See [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md).
+- **Trademark not yet cleared or registered:** REKA is the official product brand from the supplied brand kit, but formal trademark clearance/registration and domain clearance are not yet completed (existing software uses include Reka UI and REKA App Builder). See [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md).
 - **No authentication or multi-tenancy yet.** Do not expose the API or web app on a public network without an authenticated reverse proxy/VPN. See [SECURITY.md](./SECURITY.md).
 - **IFC Base Quantities must be exported.** REKA reads `Qto_*` sets from the IFC file; it does not compute geometry-derived volumes/areas itself. If your Revit export has Base Quantities disabled, quantity reports are empty and the `QTO-MISSING-QUANTITIES` rule flags all elements. Enable **Base Quantities** in your IFC export settings for meaningful QTO.
 - **Memory footprint on large models:** an isolated parse of a 115 MB IFC2x3 benchmark model (15,598 elements) peaked at ~834 MB working set and took ~17 s on a desktop CPU. Avoid running many heavy parses concurrently on small machines.
@@ -386,6 +402,7 @@ Read these before testing or deploying REKA outside your machine:
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — System architecture, data model, queues, and ADRs
 - [docs/architecture/BACKEND_ARCHITECTURE.md](./docs/architecture/BACKEND_ARCHITECTURE.md) — Clean Architecture layers and dependency rules
 - [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md) — Brand vs repository identity and trademark status
+- [docs/BRAND_ASSETS.md](./docs/BRAND_ASSETS.md) — Complete brand asset inventory, integration map, and missing variants
 - [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) — REKA Design System tokens and UI standards
 - [packages/contracts/README.md](./packages/contracts/README.md), [database/README.md](./database/README.md)
 

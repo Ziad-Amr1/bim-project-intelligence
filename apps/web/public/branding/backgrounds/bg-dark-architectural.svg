@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!-- Generator: Adobe Illustrator 31.0.1, SVG Export Plug-In . SVG Version: 9.03 Build 0)  -->
+<svg version="1.1" id="Background_x5F_Variations" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+	 x="0px" y="0px" viewBox="0 0 1920 1080" style="enable-background:new 0 0 1920 1080;" xml:space="preserve">
+<rect style="fill:#110F1C;" width="1920" height="1080"/>
+<linearGradient id="BG1_x5F_P1_00000020374538960479291260000007035249932587580070_" gradientUnits="userSpaceOnUse" x1="1320" y1="657.5" x2="1640" y2="657.5" gradientTransform="matrix(-4.371139e-08 1 -1 -4.371139e-08 2137.5 -822.5)">
+	<stop  offset="0" style="stop-color:#7A52E0"/>
+	<stop  offset="0.55" style="stop-color:#4E349C"/>
+	<stop  offset="1" style="stop-color:#2A1E5C"/>
+</linearGradient>
+<polygon id="BG1_x5F_P1" style="opacity:0.26;fill:url(#BG1_x5F_P1_00000020374538960479291260000007035249932587580070_);" points="
+	1320,420 1640,235 1640,1080 1320,1080 "/>
+<linearGradient id="BG1_x5F_P2_00000116210597050799404800000010835223127158447495_" gradientUnits="userSpaceOnUse" x1="1664" y1="736" x2="1920" y2="736" gradientTransform="matrix(-4.371139e-08 1 -1 -4.371139e-08 2528 -1056)">
+	<stop  offset="0" style="stop-color:#9266F8"/>
+	<stop  offset="0.58" style="stop-color:#6240C2"/>
+	<stop  offset="1" style="stop-color:#3A287C"/>
+</linearGradient>
+<polygon id="BG1_x5F_P2" style="opacity:0.34;fill:url(#BG1_x5F_P2_00000116210597050799404800000010835223127158447495_);" points="
+	1664,540 1920,392 1920,1080 1664,1080 "/>
+<line style="opacity:0.18;fill:none;stroke:#A78BFA;stroke-width:0.9;stroke-miterlimit:10;" x1="1560" y1="1080" x2="2760" y2="387"/>
+<line style="opacity:0.18;fill:none;stroke:#A78BFA;stroke-width:0.9;stroke-miterlimit:10;" x1="1800" y1="1080" x2="3000" y2="387"/>
+</svg>

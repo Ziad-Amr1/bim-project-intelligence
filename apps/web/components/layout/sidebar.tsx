@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Box, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
+import { BrandLockup, BrandMark } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import { WORKSPACE_NAV } from "./nav-config";
@@ -21,38 +22,39 @@ export function Sidebar() {
       )}
       aria-label="Workspace navigation"
     >
-      <div className="flex h-[var(--header-height)] items-center justify-between border-b border-border px-3.5">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5 rounded">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-primary/30 bg-primary-muted text-primary">
-            <Box className="size-4" aria-hidden="true" />
-          </span>
-          {!collapsed && (
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span className="flex items-center gap-1.5 text-base font-bold tracking-wider text-foreground">
-                REKA
-                <span className="rounded border border-border bg-muted px-1 py-px text-[9px] font-medium tracking-normal text-muted-foreground">
-                  BETA
-                </span>
-              </span>
-              <span className="truncate text-[10px] text-muted-foreground">
-                BIM Project Intelligence
-              </span>
-            </span>
-          )}
-        </Link>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setCollapsed((prev) => !prev)}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="size-7 shrink-0"
-        >
-          {collapsed ? (
-            <PanelLeftOpen className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-          ) : (
-            <PanelLeftClose className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-          )}
-        </Button>
+      <div className="border-b border-border bg-[#F3F1ED] dark:bg-[#110F1C]">
+        <div className="h-0.5 w-full bg-brand" aria-hidden="true" />
+        {collapsed ? (
+          <div className="flex flex-col items-center gap-2 px-1 py-3">
+            <Link href="/" aria-label="REKA home" className="rounded">
+              <BrandMark size={34} className="rounded-lg" />
+            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setCollapsed(false)}
+              aria-label="Expand sidebar"
+              className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+            >
+              <PanelLeftOpen className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+            </Button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-1 px-2.5 py-2.5">
+            <Link href="/" aria-label="REKA home" className="flex min-w-0 items-center rounded">
+              <BrandLockup width={168} />
+            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse sidebar"
+              className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+            >
+              <PanelLeftClose className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+            </Button>
+          </div>
+        )}
       </div>
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto p-2.5" aria-label="Main workspaces">
@@ -74,14 +76,14 @@ export function Sidebar() {
               className={cn(
                 "group relative flex items-center gap-2.5 rounded px-2.5 py-2 text-[13px] font-medium transition-colors duration-fast",
                 active
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  ? "bg-primary/10 font-semibold text-primary"
+                  : "text-muted-foreground hover:bg-primary-muted/50 hover:text-foreground",
                 collapsed && "justify-center px-0",
               )}
             >
               {active && (
                 <span
-                  className="absolute inset-y-1.5 start-0 w-0.5 rounded bg-primary"
+                  className="absolute inset-y-1.5 start-0 w-0.5 rounded bg-brand"
                   aria-hidden="true"
                 />
               )}
@@ -95,11 +97,12 @@ export function Sidebar() {
       <div className="border-t border-border p-3 text-[11px] leading-snug text-muted-foreground">
         {!collapsed ? (
           <>
-            <p className="font-medium text-foreground">Codename: REKA</p>
-            <p className="mt-0.5">Commercial brand clearance pending.</p>
+            <p className="font-semibold text-foreground">REKA</p>
+            <p className="mt-0.5">BIM Project Intelligence Platform</p>
+            <p className="technical-id mt-1 text-[10px]">v0.2.0-alpha.1 · Alpha</p>
           </>
         ) : (
-          <span className="block text-center technical-id">v0.1</span>
+          <span className="technical-id block text-center text-[10px]">v0.2</span>
         )}
       </div>
     </aside>

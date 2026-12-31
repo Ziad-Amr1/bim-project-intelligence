@@ -20,8 +20,8 @@ It exists to ensure that:
 2. **Dense, but readable** — tables and metrics carry a lot of project information; typography and spacing must keep them comfortable to read.
 3. **Tokens are law** — no ad-hoc colors, border radii, or shadows in feature code. Everything resolves through centralized semantic tokens.
 4. **Own your components** — shadcn/ui components live in our codebase and are adapted to REKA's needs.
-5. **Calm, focused palette** — graphite neutrals, a restrained blue/teal accent, and clear but non-exaggerated status colors.
-6. **Consistent data color language** — chart colors are fixed and semantic across screens; users should not see a metric turn from blue on one page to purple on another.
+5. **Official brand palette, disciplined use** — official REKA purple accents (`#8B5CF6` accent bars/indicators, Deep Purple `#6D28D9` filled primary buttons, Soft Lavender `#A78BFA` dark-mode primary text) on `#110F1C` dark / `#F3F1ED` off-white surfaces, with clear semantic status colors that never get replaced by brand purple.
+6. **Consistent data color language** — chart colors are fixed and semantic across screens; users should not see a metric change hue from one page to another.
 7. **Bilingual readiness** — layout, fonts, and directionality support both English (LTR) and Arabic (RTL).
 
 ---
@@ -125,7 +125,7 @@ All visual decisions come from centralized tokens so that:
 
 | Category | Examples | Token Prefix / Variable Convention |
 |---|---|---|
-| **Colors** | Primary, Surface, Background, Border, Muted, Foreground | `--background`, `--surface`, `--primary`, `--border`, `--muted-foreground` |
+| **Colors** | Primary, Brand, Primary Strong (filled button), Surface, Background, Border, Muted, Foreground | `--background`, `--surface`, `--primary`, `--brand`, `--primary-strong`, `--primary-strong-foreground`, `--primary-strong-hover`, `--primary-muted`, `--border`, `--muted-foreground` |
 | **Typography** | Font family, Size, Weight, Line height | `--font-sans`, `--font-arabic`, `--font-editorial`, `--font-mono` |
 | **Spacing** | 4, 8, 12, 16, 24, 32 (px-based scale) | Tailwind spacing scale (multiples of 4px) |
 | **Radius** | Small, Medium, Large | `--radius-sm`, `--radius`, `--radius-lg` |
@@ -155,9 +155,10 @@ We follow the shadcn/ui convention of **Semantic Tokens** mapped to CSS Variable
 
 ### Visual Character
 
-- **Backgrounds:** Neutral **graphite** surfaces — layered with subtle tonal steps between page background, panels/cards, and elevated overlays, separated by crisp 1px borders rather than heavy shadows.
-- **Accent:** Calm **blue or teal** accent — used for primary actions, active navigation states, and key interactive highlights, not splashed everywhere.
-- **Status colors:** Clear and legible (`Success`, `Warning`, `Error`, `Info`), tuned to feel professional rather than neon or alarming at a glance.
+- **Backgrounds:** Official dark canvas **`#110F1C`** with card surfaces **`#16122A`** and elevated surfaces **`#1F183D`** in dark mode; official **Off White `#F3F1ED`** canvas with white/`#FAF9FC` surfaces in light mode — layered tonal steps separated by crisp 1px borders (`#2E2948` dark / `#E2DFEB`-family light) rather than heavy shadows. Official brand backgrounds (`bg-dark-architectural`, `bg-light-architectural`) are used unmodified on hero/context surfaces.
+- **Accent & primary actions:** Primary Purple **`#8B5CF6`** (`--brand`) for top/start accent bars, active indicators, borders, and dark focus accents; **Deep Purple `#6D28D9`** (`--primary-strong`) for filled primary buttons in BOTH themes (`#F3F1ED` text = **6.3:1** contrast, hover `#5B21B6` = **7.96:1**); **Soft Lavender `#A78BFA`** (`--primary` in dark) for primary text/links on dark surfaces (**6.96:1** on `#110F1C`); **`#6D28D9`** (`--primary` in light) for primary text/links on light surfaces (**6.3:1**). Never use `#8B5CF6` with white/off-white small text (3.75:1 — fails AA).
+- **Brand assets:** Render via `components/brand/brand-logo.tsx` (`BrandLockup`, `BrandMark`) with `next/image` `unoptimized` from `/branding/...` originals. Never recolor, crop, or stretch logo files. Lockup tagline (`BIM PROJECT INTELLIGENCE PLATFORM`) is micro-scale by design — keep lockups at adequate width (≥160px CSS width in mastheads).
+- **Status colors:** Clear and legible (`Success`, `Warning`, `Error`, `Info`), tuned to feel professional rather than neon or alarming at a glance. Semantic status tokens are **not** overridden by purple.
 - **Tables:** Dense row heights with comfortable typography, clear column alignment (numbers right-aligned / tabular), sticky headers where appropriate, and unobtrusive hover states.
 - **Charts:** Fixed semantic chart palette (`--chart-1` … `--chart-6`), restrained gridlines, direct value labels where helpful, and consistent category-to-color mapping.
 - **Layout:** Practical, structured workspace shell — left sidebar for workspaces, top header with project/model context, clean grid of KPIs and analytical panels.
@@ -180,6 +181,7 @@ REKA serves both Arabic- and English-speaking engineering teams. Typography is c
 - **Tabular numerals (`font-variant-numeric: tabular-nums`)** are required in KPI cards, quantities, and numeric table columns so figures align cleanly.
 - Establish a compact type scale suited for dense tools (e.g., `12px` captions/labels, `13–14px` body/table text, `16–20px` section headings, `24–30px` KPI figures).
 - Support `dir="rtl"` layouts for Arabic with logical CSS properties (`padding-inline-start`, `margin-inline-end`, etc.) rather than hardcoded left/right offsets.
+- **Brand board typography note:** The supplied Brand Identity Guidelines Board lists **Sora** and **IBM Plex Sans** explicitly under **"Brand Suggestion"** and supplies **no font files**. Logo lockups already convert lettering to vector paths (no font dependency). The UI keeps self-hosted WOFF2 fonts (Inter, Cairo, Newsreader, JetBrains Mono — SIL OFL 1.1) so builds and runtime work offline; Sora/IBM Plex Sans can only be adopted if licensed WOFF2 files are supplied by the owner.
 
 ---
 
@@ -243,6 +245,7 @@ Only after Project Overview is built and verified do we generalize its patterns 
 
 ## 12. References
 
+- [BRAND_ASSETS.md](./BRAND_ASSETS.md) — Official brand kit inventory, contrast table, and missing variants
 - [shadcn/ui — Theming](https://ui.shadcn.com/docs/theming)
 - [Lucide React Documentation](https://lucide.dev/guide/react)
 - [TanStack Table](https://tanstack.com/table/latest)

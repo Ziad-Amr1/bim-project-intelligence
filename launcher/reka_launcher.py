@@ -25,9 +25,26 @@ from pathlib import Path
 
 APP_NAME = "REKA"
 APP_SUBTITLE = "BIM Project Intelligence"
+APP_TAGLINE = "BIM Project Intelligence Platform"
 VERSION = "0.2.0-alpha.1"
 DEFAULT_API_PORT = 8000
 DEFAULT_WEB_PORT = 3000
+
+BRAND_BG = "#110F1C"
+BRAND_SURFACE = "#16122A"
+BRAND_ELEVATED = "#1F183D"
+BRAND_SELECTED = "#2A2148"
+BRAND_BORDER = "#2E2948"
+BRAND_PURPLE = "#8B5CF6"
+BRAND_DEEP_PURPLE = "#6D28D9"
+BRAND_HOVER_PURPLE = "#5B21B6"
+BRAND_LAVENDER = "#A78BFA"
+BRAND_OFFWHITE = "#F3F1ED"
+BRAND_MUTED = "#A4A0BA"
+BRAND_CHARCOAL = "#0E0E14"
+BRAND_STATUS_OK = "#4ADE80"
+BRAND_STATUS_WARN = "#FBBF24"
+BRAND_STATUS_ERR = "#F87171"
 
 IS_WINDOWS = sys.platform.startswith("win")
 CREATE_NO_WINDOW = 0x08000000 if IS_WINDOWS else 0
@@ -45,6 +62,43 @@ def app_base_dir() -> Path:
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent
     return Path(__file__).resolve().parent
+
+
+def brand_assets_dirs() -> list[Path]:
+    dirs: list[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        dirs.append(Path(meipass) / "assets")
+    dirs.append(app_base_dir() / "assets")
+    dirs.append(Path(__file__).resolve().parent / "assets")
+    unique: list[Path] = []
+    for d in dirs:
+        if d not in unique:
+            unique.append(d)
+    return unique
+
+
+def brand_asset_path(filename: str) -> Path | None:
+    for folder in brand_assets_dirs():
+        candidate = folder / filename
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def brand_assets_status() -> dict[str, object]:
+    expected = {
+        "icon_ico": "reka-icon.ico",
+        "icon_png": "icon-256.png",
+        "header_logo_png": "logo-header-320.png",
+        "splash_bg_png": "splash-bg-880.png",
+        "splash_logo_png": "logo-primary-400.png",
+    }
+    found = {key: brand_asset_path(filename) for key, filename in expected.items()}
+    return {
+        "all_present": all(p is not None for p in found.values()),
+        **{key: str(p) if p is not None else None for key, p in found.items()},
+    }
 
 
 def find_repo_root() -> Path | None:
@@ -527,6 +581,7 @@ def run_doctor() -> dict:
         "bundled_api_binary": (app_base_dir() / "reka-api.exe").is_file(),
         "bundled_web_standalone": (app_base_dir() / "web" / "server.js").is_file(),
         "bundled_node": (app_base_dir() / "node" / "node.exe").is_file(),
+        "brand_assets": brand_assets_status(),
     }
     if repo is not None:
         checks["repo_venv_python"] = (repo / ".venv" / "Scripts" / "python.exe").is_file()
@@ -537,6 +592,99 @@ def run_doctor() -> dict:
 # ---------------------------------------------------------------------- GUI
 
 
+def apply_window_brand_icon(window) -> list:
+    import tkinter as tk
+
+    refs: list = []
+    ico = brand_asset_path("reka-icon.ico")
+    if ico is not None and IS_WINDOWS:
+        try:
+            window.iconbitmap(default=str(ico))
+        except tk.TclError:
+            pass
+    png = brand_asset_path("icon-256.png") or brand_asset_path("icon-64.png")
+    if png is not None:
+        try:
+            photo = tk.PhotoImage(file=str(png))
+            refs.append(photo)
+            window.iconphoto(True, photo)
+        except tk.TclError:
+            pass
+    window._brand_icon_refs = refs
+    return refs
+
+
+def create_brand_splash(root, on_close=None, min_duration_ms: int = 700):
+    import tkinter as tk
+
+    w, h = 880, 495
+    splash = tk.Toplevel(root)
+    splash.withdraw()
+    splash.title(f"{APP_NAME} — {APP_TAGLINE}")
+    splash.overrideredirect(True)
+    splash.configure(bg=BRAND_BG)
+    splash.resizable(False, False)
+    sw = splash.winfo_screenwidth()
+    sh = splash.winfo_screenheight()
+    x = max(0, (sw - w) // 2)
+    y = max(0, (sh - h) // 2)
+    splash.geometry(f"{w}x{h}+{x}+{y}")
+
+    canvas = tk.Canvas(splash, width=w, height=h, bg=BRAND_BG, highlightthickness=0, bd=0)
+    canvas.pack(fill="both", expand=True)
+    refs: list = []
+    bg_path = brand_asset_path("splash-bg-880.png")
+    if bg_path is not None:
+        try:
+            bg_img = tk.PhotoImage(file=str(bg_path))
+            refs.append(bg_img)
+            canvas.create_image(0, 0, anchor="nw", image=bg_img)
+        except tk.TclError:
+            pass
+    logo_path = brand_asset_path("logo-primary-400.png")
+    logo_drawn = False
+    if logo_path is not None:
+        try:
+            logo_img = tk.PhotoImage(file=str(logo_path))
+            refs.append(logo_img)
+            canvas.create_image(w // 2, 205, image=logo_img)
+            logo_drawn = True
+        except tk.TclError:
+            pass
+    if not logo_drawn:
+        canvas.create_text(w // 2, 205, text=APP_NAME, fill=BRAND_OFFWHITE, font=("Segoe UI", 40, "bold"))
+
+    canvas.create_text(w // 2, 336, text=APP_TAGLINE, fill=BRAND_OFFWHITE, font=("Segoe UI", 14, "bold"))
+    canvas.create_text(w // 2, 364, text="Starting local launcher…", fill=BRAND_MUTED, font=("Segoe UI", 10))
+    canvas.create_text(w - 112, h - 64, text=f"v{VERSION}", fill=BRAND_LAVENDER, font=("Segoe UI", 10, "bold"))
+
+    root._brand_splash_images = refs
+    closed = {"done": False}
+
+    def close() -> None:
+        if closed["done"]:
+            return
+        closed["done"] = True
+        root._brand_splash_images = []
+        try:
+            splash.destroy()
+        except tk.TclError:
+            pass
+        if on_close is not None:
+            on_close()
+
+    splash.bind("<Button-1>", lambda _event: close())
+    splash.bind("<Escape>", lambda _event: close())
+    splash.protocol("WM_DELETE_WINDOW", close)
+    splash.update_idletasks()
+    splash.deiconify()
+    splash.lift()
+    splash.attributes("-topmost", True)
+    splash.update_idletasks()
+    root.after(max(0, min_duration_ms), close)
+    return splash, close
+
+
 def run_gui(args: argparse.Namespace) -> int:
     import tkinter as tk
     from tkinter import messagebox, ttk
@@ -545,25 +693,85 @@ def run_gui(args: argparse.Namespace) -> int:
     ui_queue: queue.Queue = queue.Queue()
 
     root = tk.Tk()
+    root.withdraw()
     root.title(f"REKA — {APP_SUBTITLE} Launcher")
-    root.geometry("820x680")
-    root.minsize(760, 620)
-    root.configure(bg="#0f172a")
+    root.geometry("940x780")
+    root.minsize(880, 730)
+    root.configure(bg=BRAND_BG)
+    apply_window_brand_icon(root)
 
     style = ttk.Style(root)
     try:
         style.theme_use("clam")
     except tk.TclError:
         pass
-    style.configure("TFrame", background="#0f172a")
-    style.configure("Card.TFrame", background="#1e293b")
-    style.configure("TLabel", background="#0f172a", foreground="#e2e8f0", font=("Segoe UI", 10))
-    style.configure("Title.TLabel", background="#0f172a", foreground="#f8fafc", font=("Segoe UI", 18, "bold"))
-    style.configure("Muted.TLabel", background="#0f172a", foreground="#94a3b8", font=("Segoe UI", 9))
-    style.configure("Card.TLabel", background="#1e293b", foreground="#e2e8f0", font=("Segoe UI", 10))
-    style.configure("CardHead.TLabel", background="#1e293b", foreground="#38bdf8", font=("Segoe UI", 11, "bold"))
-    style.configure("TButton", font=("Segoe UI", 10), padding=(12, 6))
-    style.configure("Accent.TButton", background="#0284c7", foreground="#ffffff")
+    style.configure("TFrame", background=BRAND_BG)
+    style.configure("Card.TFrame", background=BRAND_SURFACE, bordercolor=BRAND_BORDER, borderwidth=1, relief="solid")
+    style.configure("TLabel", background=BRAND_BG, foreground=BRAND_OFFWHITE, font=("Segoe UI", 10))
+    style.configure("Title.TLabel", background=BRAND_BG, foreground=BRAND_OFFWHITE, font=("Segoe UI", 16, "bold"))
+    style.configure("Muted.TLabel", background=BRAND_BG, foreground=BRAND_MUTED, font=("Segoe UI", 9))
+    style.configure("Card.TLabel", background=BRAND_SURFACE, foreground=BRAND_MUTED, font=("Segoe UI", 10))
+    style.configure("CardHead.TLabel", background=BRAND_SURFACE, foreground=BRAND_LAVENDER, font=("Segoe UI", 11, "bold"))
+    style.configure(
+        "TButton",
+        font=("Segoe UI", 10),
+        padding=(12, 7),
+        background=BRAND_ELEVATED,
+        foreground=BRAND_OFFWHITE,
+        bordercolor=BRAND_BORDER,
+        darkcolor=BRAND_BORDER,
+        lightcolor=BRAND_BORDER,
+        focuscolor=BRAND_PURPLE,
+    )
+    style.map(
+        "TButton",
+        background=[("disabled", BRAND_SURFACE), ("pressed", BRAND_HOVER_PURPLE), ("active", BRAND_SELECTED)],
+        foreground=[("disabled", BRAND_MUTED), ("active", BRAND_OFFWHITE)],
+        bordercolor=[("active", BRAND_PURPLE)],
+    )
+    style.configure(
+        "Accent.TButton",
+        font=("Segoe UI", 10, "bold"),
+        padding=(14, 7),
+        background=BRAND_DEEP_PURPLE,
+        foreground=BRAND_OFFWHITE,
+        bordercolor=BRAND_DEEP_PURPLE,
+        darkcolor=BRAND_DEEP_PURPLE,
+        lightcolor=BRAND_DEEP_PURPLE,
+        focuscolor=BRAND_LAVENDER,
+    )
+    style.map(
+        "Accent.TButton",
+        background=[("disabled", "#3B2A66"), ("pressed", BRAND_HOVER_PURPLE), ("active", BRAND_HOVER_PURPLE)],
+        foreground=[("disabled", BRAND_MUTED), ("active", BRAND_OFFWHITE)],
+    )
+    style.configure(
+        "TCheckbutton",
+        background=BRAND_BG,
+        foreground=BRAND_OFFWHITE,
+        font=("Segoe UI", 10),
+        indicatorcolor=BRAND_ELEVATED,
+        indicatormargin=4,
+    )
+    style.map(
+        "TCheckbutton",
+        background=[("active", BRAND_BG)],
+        foreground=[("active", BRAND_OFFWHITE)],
+        indicatorcolor=[("selected", BRAND_DEEP_PURPLE), ("!selected", BRAND_ELEVATED)],
+    )
+    style.configure(
+        "Horizontal.TProgressbar",
+        troughcolor=BRAND_SURFACE,
+        background=BRAND_PURPLE,
+        bordercolor=BRAND_BORDER,
+        lightcolor=BRAND_PURPLE,
+        darkcolor=BRAND_PURPLE,
+        thickness=6,
+    )
+
+    top_bar = tk.Frame(root, bg=BRAND_PURPLE, height=4)
+    top_bar.pack(fill="x")
+    top_bar.pack_propagate(False)
 
     busy = {"flag": False}
     status_labels: dict[str, tk.Label] = {}
@@ -572,28 +780,54 @@ def run_gui(args: argparse.Namespace) -> int:
     open_browser_var = tk.BooleanVar(value=True)
     log_text_widget: list = []
 
-    header = ttk.Frame(root)
-    header.pack(fill="x", padx=22, pady=(18, 6))
-    ttk.Label(header, text=f"{APP_NAME}  ·  {APP_SUBTITLE}", style="Title.TLabel").pack(anchor="w")
+    header = tk.Frame(root, bg=BRAND_BG)
+    header.pack(fill="x", padx=22, pady=(16, 6))
+
+    logo_path = brand_asset_path("logo-header-320.png")
+    logo_img_ref = None
+    if logo_path is not None:
+        try:
+            logo_img_ref = tk.PhotoImage(file=str(logo_path))
+        except tk.TclError:
+            logo_img_ref = None
+    if logo_img_ref is not None:
+        root._brand_header_image = logo_img_ref
+        tk.Label(header, image=logo_img_ref, bg=BRAND_BG, bd=0, highlightthickness=0).pack(side="left")
+    else:
+        ttk.Label(header, text=f"{APP_NAME}  ·  {APP_SUBTITLE}", style="Title.TLabel").pack(side="left", anchor="w")
+
+    header_meta = tk.Frame(header, bg=BRAND_BG)
+    header_meta.pack(side="right", anchor="n")
+    tk.Label(
+        header_meta,
+        text=f"v{VERSION}  ·  ALPHA",
+        bg=BRAND_ELEVATED,
+        fg=BRAND_LAVENDER,
+        font=("Segoe UI", 9, "bold"),
+        padx=10,
+        pady=4,
+    ).pack(anchor="e")
+    ttk.Label(header_meta, text=APP_TAGLINE, style="TLabel").pack(anchor="e", pady=(10, 2))
     ttk.Label(
-        header,
-        text="Codename software — not a cleared commercial trademark. Local single-user mode (no authentication).",
+        header_meta,
+        text="Local single-user mode (no authentication) — do not expose ports.",
         style="Muted.TLabel",
-    ).pack(anchor="w", pady=(2, 0))
+    ).pack(anchor="e")
 
     cards = ttk.Frame(root)
-    cards.pack(fill="x", padx=22, pady=10)
+    cards.pack(fill="x", padx=22, pady=(8, 10))
 
     for col, (key, title) in enumerate((("api", "API Service (FastAPI)"), ("web", "Web App (Next.js)"))):
         card = ttk.Frame(cards, style="Card.TFrame", padding=14)
         card.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 6, 6 if col == 0 else 0))
         cards.columnconfigure(col, weight=1)
+        tk.Frame(card, bg=BRAND_PURPLE, height=2, width=28).pack(anchor="w", pady=(0, 6))
         ttk.Label(card, text=title, style="CardHead.TLabel").pack(anchor="w")
         lbl = tk.Label(
             card,
             text="Checking...",
-            bg="#1e293b",
-            fg="#94a3b8",
+            bg=BRAND_SURFACE,
+            fg=BRAND_MUTED,
             font=("Segoe UI", 10, "bold"),
             anchor="w",
         )
@@ -606,13 +840,22 @@ def run_gui(args: argparse.Namespace) -> int:
     cfg = ttk.Frame(root)
     cfg.pack(fill="x", padx=22, pady=(4, 6))
     ttk.Label(cfg, text="API port:").grid(row=0, column=0, sticky="w")
-    api_port_entry = tk.Entry(cfg, width=8, bg="#1e293b", fg="#e2e8f0", insertbackground="#e2e8f0", relief="flat")
+    entry_opts = dict(
+        bg=BRAND_ELEVATED,
+        fg=BRAND_OFFWHITE,
+        insertbackground=BRAND_OFFWHITE,
+        relief="flat",
+        highlightthickness=1,
+        highlightbackground=BRAND_BORDER,
+        highlightcolor=BRAND_PURPLE,
+    )
+    api_port_entry = tk.Entry(cfg, width=8, **entry_opts)
     api_port_entry.insert(0, str(args.api_port or DEFAULT_API_PORT))
     api_port_entry.grid(row=0, column=1, sticky="w", padx=(6, 20))
     ports_entry["api"] = api_port_entry
 
     ttk.Label(cfg, text="Web port:").grid(row=0, column=2, sticky="w")
-    web_port_entry = tk.Entry(cfg, width=8, bg="#1e293b", fg="#e2e8f0", insertbackground="#e2e8f0", relief="flat")
+    web_port_entry = tk.Entry(cfg, width=8, **entry_opts)
     web_port_entry.insert(0, str(args.web_port or DEFAULT_WEB_PORT))
     web_port_entry.grid(row=0, column=3, sticky="w", padx=(6, 20))
     ports_entry["web"] = web_port_entry
@@ -621,14 +864,27 @@ def run_gui(args: argparse.Namespace) -> int:
     ttk.Checkbutton(cfg, text="Open browser when ready", variable=open_browser_var).grid(row=0, column=5, padx=6)
 
     buttons = ttk.Frame(root)
-    buttons.pack(fill="x", padx=22, pady=8)
+    buttons.pack(fill="x", padx=22, pady=(8, 4))
 
     action_buttons: list = []
+
+    progress_frame = ttk.Frame(root)
+    progress_frame.pack(fill="x", padx=22, pady=(2, 4))
+    progress_bar = ttk.Progressbar(progress_frame, mode="indeterminate", length=220)
+    progress_bar.pack(side="left")
+    busy_label = ttk.Label(progress_frame, text="Ready", style="Muted.TLabel")
+    busy_label.pack(side="left", padx=12)
 
     def set_busy(value: bool) -> None:
         busy["flag"] = value
         for b in action_buttons:
             b.configure(state="disabled" if value else "normal")
+        if value:
+            busy_label.configure(text="Working… starting or stopping tracked services")
+            progress_bar.start(12)
+        else:
+            progress_bar.stop()
+            busy_label.configure(text="Ready")
 
     def selected_ports() -> tuple[int, int]:
         try:
@@ -711,7 +967,7 @@ def run_gui(args: argparse.Namespace) -> int:
         ),
         ("Refresh Status", lambda: refresh_status()),
     ):
-        b = ttk.Button(buttons, text=text, command=cmd)
+        b = ttk.Button(buttons, text=text, command=cmd, style="Accent.TButton" if text == "Start" else "TButton")
         b.pack(side="left", padx=(0, 8))
         action_buttons.append(b)
 
@@ -720,8 +976,12 @@ def run_gui(args: argparse.Namespace) -> int:
     ttk.Label(logs_frame, text="Recent logs (API / Web)", style="CardHead.TLabel").pack(anchor="w", padx=10, pady=(8, 4))
     log_box = tk.Text(
         logs_frame,
-        bg="#020617",
-        fg="#cbd5e1",
+        bg=BRAND_CHARCOAL,
+        fg=BRAND_OFFWHITE,
+        insertbackground=BRAND_OFFWHITE,
+        selectbackground=BRAND_SELECTED,
+        highlightthickness=1,
+        highlightbackground=BRAND_BORDER,
         font=("Consolas", 9),
         relief="flat",
         wrap="none",
@@ -741,6 +1001,7 @@ def run_gui(args: argparse.Namespace) -> int:
         ),
     ).pack(side="left")
     ttk.Label(bottom, text=f"Data & logs: {manager.data_dir}", style="Muted.TLabel").pack(side="left", padx=14)
+    ttk.Label(bottom, text=APP_TAGLINE, style="Muted.TLabel").pack(side="right")
 
     def refresh_status():
         st = manager.status()
@@ -750,22 +1011,22 @@ def run_gui(args: argparse.Namespace) -> int:
             url_lbl = status_labels[f"{key}_url"]
             if info["healthy"] and info["tracked"]:
                 text = f"{label}: Running & healthy (PID {info['pid']})"
-                color = "#4ade80"
+                color = BRAND_STATUS_OK
             elif info["healthy"] and not info["tracked"]:
                 text = f"{label}: Port in use (unmanaged process)"
-                color = "#fbbf24"
+                color = BRAND_STATUS_WARN
             elif info["tracked"] and info["port_in_use"]:
                 text = f"{label}: Starting... (PID {info['pid']})"
-                color = "#38bdf8"
+                color = BRAND_LAVENDER
             elif info["tracked"]:
                 text = f"{label}: Process tracked (PID {info['pid']}) but not responding"
-                color = "#fbbf24"
+                color = BRAND_STATUS_WARN
             elif info["port_in_use"]:
                 text = f"{label}: Port {info['port']} occupied by unknown process"
-                color = "#f87171"
+                color = BRAND_STATUS_ERR
             else:
                 text = f"{label}: Stopped"
-                color = "#94a3b8"
+                color = BRAND_MUTED
             lbl.configure(text=text, fg=color)
             url_lbl.configure(text=f"http://127.0.0.1:{info['port']}")
 
@@ -832,6 +1093,24 @@ def run_gui(args: argparse.Namespace) -> int:
     root.protocol("WM_DELETE_WINDOW", on_close)
     refresh_status()
     root.after(500, tick)
+
+    def reveal_main() -> None:
+        try:
+            root.deiconify()
+            root.lift()
+            root.focus_force()
+        except tk.TclError:
+            pass
+
+    if getattr(args, "no_splash", False):
+        reveal_main()
+    else:
+        create_brand_splash(
+            root,
+            on_close=reveal_main,
+            min_duration_ms=getattr(args, "splash_ms", 700),
+        )
+
     root.mainloop()
     return 0
 
@@ -847,6 +1126,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--web-port", type=int, default=DEFAULT_WEB_PORT)
     parser.add_argument("--no-seed", action="store_true", help="Do not seed demo project")
     parser.add_argument("--timeout", type=float, default=150.0)
+    parser.add_argument("--no-splash", action="store_true", help="Skip the startup splash screen")
+    parser.add_argument("--splash-ms", type=int, default=700, help="Startup splash duration in milliseconds")
     args = parser.parse_args(argv)
 
     if not args.cli:

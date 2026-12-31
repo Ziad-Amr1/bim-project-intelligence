@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!-- Generator: Adobe Illustrator 31.0.1, SVG Export Plug-In . SVG Version: 9.03 Build 0)  -->
+<svg version="1.1" id="Logo_x5F_Variants" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
+	 y="0px" viewBox="0 0 512 512" style="enable-background:new 0 0 512 512;" xml:space="preserve">
+<path style="fill:#16122A;stroke:#7C6CB8;stroke-width:4;stroke-miterlimit:10;" d="M16,386V126C16,65.5,65.5,16,126,16h260
+	c60.5,0,110,49.5,110,110v260c0,60.5-49.5,110-110,110H126C65.5,496,16,446.5,16,386z"/>
+<g id="R_x5F_Monogram_x5F_favicon">
+	<polygon id="Favicon_x5F_Pillar" style="fill:#8B5CF6;" points="113.772,232.252 196.708,184.416 196.708,415.896 113.772,415.896 
+			"/>
+	<polygon id="Favicon_x5F_Fold" style="fill:#8B5CF6;" points="369.689,256.022 415.896,282.71 300.378,349.399 300.378,296.083 	
+		"/>
+	<polygon id="Favicon_x5F_Leg" style="fill:#F3F1ED;" points="300.378,296.083 415.896,362.773 415.896,415.896 300.378,349.399 	
+		"/>
+	<polygon id="Favicon_x5F_Top" style="fill:#F3F1ED;" points="184.86,96 415.896,229.394 415.896,282.71 184.86,149.316 	"/>
+</g>
+</svg>

@@ -2,7 +2,7 @@
 
 This folder contains the product, design, data, and architecture documentation for **REKA (BIM Project Intelligence Platform)**, hosted in the `bim-project-intelligence` repository.
 
-> **Codename notice:** REKA is currently an **internal codename**. Preliminary searches found existing uses such as Reka UI and REKA App Builder, so trademark and domain clearance is required before commercial adoption.
+> **Brand & legal notice:** REKA is the official product brand from the owner-supplied brand kit (see [BRAND_ASSETS.md](./BRAND_ASSETS.md)). It is not a trademark-cleared or registered trademark: existing software uses include Reka UI and REKA App Builder, so formal trademark and domain clearance is required before commercial adoption.
 
 ## Documentation Map
 
@@ -10,8 +10,9 @@ This folder contains the product, design, data, and architecture documentation f
 
 | Document | Description |
 |---|---|
-| [PRODUCT_IDENTITY.md](./PRODUCT_IDENTITY.md) | Product definition, REKA codename status, brand vs repository name, users, workspaces, integrations |
-| [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) | REKA Design System: frontend stack, shadcn/ui, Lucide, semantic tokens, dark/light themes, typography, accessibility |
+| [PRODUCT_IDENTITY.md](./PRODUCT_IDENTITY.md) | Product definition, official REKA brand status and legal trademark status, brand vs repository name, users, workspaces, integrations |
+| [BRAND_ASSETS.md](./BRAND_ASSETS.md) | Complete official brand asset inventory (paths, sizes, verified colors), palette/contrast table, integration map, missing variants, GitHub social preview step |
+| [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) | REKA Design System: frontend stack, shadcn/ui, Lucide, official brand purple tokens, dark/light themes, typography, accessibility |
 | [product-vision-and-requirements.md](./product-vision-and-requirements.md) | Original product vision, goals, scope, RevitAI Studio integration, requirements |
 
 ### Architecture & Data
@@ -44,9 +45,10 @@ This folder contains the product, design, data, and architecture documentation f
 
 | Item | Value |
 |---|---|
-| Product Codename (UI display) | **REKA** |
+| Product Brand (UI display) | **REKA** |
 | Product Descriptor | **BIM Project Intelligence Platform** |
-| Tagline | Understand your building. Transform your project data. |
+| Lockup Tagline | `BIM PROJECT INTELLIGENCE PLATFORM` |
+| Positioning Tagline | Understand your building. Transform your project data. |
 | GitHub Repository | `bim-project-intelligence` |
 | Core Backend Package | `reka_core` |
 

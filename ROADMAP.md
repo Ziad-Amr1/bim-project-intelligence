@@ -1,6 +1,6 @@
 # Roadmap
 
-> REKA is an internal product codename. This roadmap reflects engineering priorities, not committed commercial dates.
+> REKA is the official product brand (trademark clearance not yet completed — see `docs/PRODUCT_IDENTITY.md`). This roadmap reflects engineering priorities, not committed commercial dates.
 
 For the original design baseline, see [docs/roadmap-and-mvp.md](./docs/roadmap-and-mvp.md).
 

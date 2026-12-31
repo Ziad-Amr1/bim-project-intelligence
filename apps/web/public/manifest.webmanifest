@@ -1,0 +1,36 @@
+{
+  "name": "REKA — BIM Project Intelligence Platform",
+  "short_name": "REKA",
+  "description": "BIM project intelligence platform for IFC model data, quantities, quality, and revisions.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#110F1C",
+  "theme_color": "#110F1C",
+  "icons": [
+    {
+      "src": "/branding/icons/favicon-16x16.png",
+      "sizes": "16x16",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/branding/icons/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/branding/icons/REKA-app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/branding/icons/REKA-app-icon-512.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

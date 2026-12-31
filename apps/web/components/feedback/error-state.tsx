@@ -15,8 +15,9 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <Card className="border-status-error/30 bg-status-error/5">
-      <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
+    <Card className="relative overflow-hidden border-status-error/30 bg-status-error/5">
+      <span className="absolute inset-y-0 start-0 w-1 bg-brand" aria-hidden="true" />
+      <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4 ps-5">
         <div className="flex items-start gap-3">
           <AlertTriangle className="mt-0.5 size-5 shrink-0 text-status-error" aria-hidden="true" />
           <div>

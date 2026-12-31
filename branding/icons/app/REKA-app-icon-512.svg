@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!-- Generator: Adobe Illustrator 31.0.1, SVG Export Plug-In . SVG Version: 9.03 Build 0)  -->
+<svg version="1.1" id="Logo_x5F_Variants" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
+	 y="0px" viewBox="0 0 512 512" style="enable-background:new 0 0 512 512;" xml:space="preserve">
+<path style="fill:#1A1530;stroke:#7C6CB8;stroke-width:4;stroke-miterlimit:10;" d="M16,386V126C16,65.5,65.5,16,126,16h260
+	c60.5,0,110,49.5,110,110v260c0,60.5-49.5,110-110,110H126C65.5,496,16,446.5,16,386z"/>
+<g id="R_x5F_Monogram_x5F_color_x5F_dark_00000006666015774397704600000008017746067826846595_">
+	
+		<linearGradient id="Pillar_x5F_Tall_00000070083867400934618930000009105529830602684298_" gradientUnits="userSpaceOnUse" x1="104" y1="308.219" x2="171.536" y2="308.219" gradientTransform="matrix(-4.371139e-08 1 -1 -4.371139e-08 445.987 170.451)">
+		<stop  offset="0" style="stop-color:#7A52E0"/>
+		<stop  offset="0.55" style="stop-color:#4E349C"/>
+		<stop  offset="1" style="stop-color:#2A1E5C"/>
+	</linearGradient>
+	
+		<polygon id="Pillar_x5F_Tall_00000144317280375187244810000011107754441776873407_" style="fill:url(#Pillar_x5F_Tall_00000070083867400934618930000009105529830602684298_);" points="
+		104,247.514 171.536,208.526 171.536,407.912 104,407.912 	"/>
+	
+		<linearGradient id="Pillar_x5F_Front_00000085224599210097719900000006968495149032068753_" gradientUnits="userSpaceOnUse" x1="188.42" y1="337.766" x2="255.956" y2="337.766" gradientTransform="matrix(-4.371139e-08 1 -1 -4.371139e-08 559.954 115.578)">
+		<stop  offset="0" style="stop-color:#9266F8"/>
+		<stop  offset="0.58" style="stop-color:#6240C2"/>
+		<stop  offset="1" style="stop-color:#3A287C"/>
+	</linearGradient>
+	
+		<polygon id="Pillar_x5F_Front_00000153700482845271028660000016559564888067307682_" style="fill:url(#Pillar_x5F_Front_00000085224599210097719900000006968495149032068753_);" points="
+		188.42,306.608 255.956,267.62 255.956,407.912 188.42,407.912 	"/>
+	<polygon id="Pillar_x5F_Tall_x5F_Highlight_00000000921000881425255590000001566760535441061044_" style="fill:#C0A8FF;" points="
+		104,247.514 171.536,208.526 171.536,212.747 104,251.735 	"/>
+	<polygon id="Pillar_x5F_Front_x5F_Highlight_00000168839928601775719730000002066611856470330258_" style="fill:#D8C8FF;" points="
+		188.42,306.608 255.956,267.62 255.956,271.841 188.42,310.829 	"/>
+	
+		<linearGradient id="Ribbon_x5F_Fold_00000090265830389777175920000006095734847412434868_" gradientUnits="userSpaceOnUse" x1="298.166" y1="289.4074" x2="407.912" y2="289.4074" gradientTransform="matrix(-0.866 -0.5 0.5 -0.866 508.5887 737.04)">
+		<stop  offset="0" style="stop-color:#4A2C96"/>
+		<stop  offset="0.55" style="stop-color:#8B5CF6"/>
+		<stop  offset="1" style="stop-color:#A27CFC"/>
+	</linearGradient>
+	
+		<polygon id="Ribbon_x5F_Fold_00000017476432245037657650000014642017111464232610_" style="fill:url(#Ribbon_x5F_Fold_00000090265830389777175920000006095734847412434868_);" points="
+		364.014,256.026 407.912,281.38 298.166,344.738 298.166,294.086 	"/>
+	
+		<linearGradient id="Ribbon_x5F_Leg_00000089576201302639546730000001251819685162760857_" gradientUnits="userSpaceOnUse" x1="298.166" y1="351.078" x2="407.912" y2="351.078" gradientTransform="matrix(0.866 0.5 -0.5 0.866 222.7977 -129.4946)">
+		<stop  offset="0" style="stop-color:#766C8E"/>
+		<stop  offset="0.3" style="stop-color:#CCC8CA"/>
+		<stop  offset="0.7" style="stop-color:#EAE6E0"/>
+		<stop  offset="1" style="stop-color:#D2CDC6"/>
+	</linearGradient>
+	
+		<polygon id="Ribbon_x5F_Leg_00000105405398499417075790000003743577203752166036_" style="fill:url(#Ribbon_x5F_Leg_00000089576201302639546730000001251819685162760857_);" points="
+		298.166,294.086 407.912,357.443 407.912,407.912 298.166,344.738 	"/>
+	
+		<linearGradient id="Ribbon_x5F_Top_00000109720308158607062280000002847268131881011372_" gradientUnits="userSpaceOnUse" x1="188.42" y1="192.6902" x2="407.912" y2="192.6902" gradientTransform="matrix(0.866 0.5 -0.5 0.866 136.2918 -123.2674)">
+		<stop  offset="0" style="stop-color:#F5F3EE"/>
+		<stop  offset="0.65" style="stop-color:#E2DED8"/>
+		<stop  offset="1" style="stop-color:#CCC7C0"/>
+	</linearGradient>
+	
+		<polygon id="Ribbon_x5F_Top_00000043453198429971837970000013763360456209279405_" style="fill:url(#Ribbon_x5F_Top_00000109720308158607062280000002847268131881011372_);" points="
+		188.42,104 407.912,230.728 407.912,281.38 188.42,154.652 	"/>
+</g>
+</svg>

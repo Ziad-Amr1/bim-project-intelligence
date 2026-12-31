@@ -114,6 +114,10 @@ def stage(
     node_dest.mkdir(parents=True, exist_ok=True)
     shutil.copy2(node_src, node_dest / "node.exe")
 
+    brand_assets_src = repo_root / "launcher" / "assets"
+    if brand_assets_src.is_dir():
+        shutil.copytree(brand_assets_src, stage_dir / "assets", dirs_exist_ok=True)
+
     for doc in ("README.md", "LICENSE"):
         src = repo_root / doc
         if src.is_file():
@@ -121,9 +125,30 @@ def stage(
     tester_guide = repo_root / "docs" / "TESTER_GUIDE.md"
     if tester_guide.is_file():
         shutil.copy2(tester_guide, stage_dir / "TESTER_GUIDE.md")
+    for doc_rel in ("docs/BRAND_ASSETS.md", "docs/PRODUCT_IDENTITY.md", "docs/DESIGN_SYSTEM.md"):
+        src = repo_root / doc_rel
+        if src.is_file():
+            dest = stage_dir / doc_rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dest)
+
+    github_assets = repo_root / "github"
+    for name in ("README-banner.svg", "README-banner.png", "section-divider.svg"):
+        src = github_assets / name
+        if src.is_file():
+            dest = stage_dir / "github" / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dest)
+    images_src = repo_root / "docs" / "images"
+    if images_src.is_dir():
+        for pattern in ("*.png", "*.gif", "*.mp4", "*.md"):
+            for img in images_src.glob(pattern):
+                dest = stage_dir / "docs" / "images" / img.name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(img, dest)
 
     quick_start = (
-        f"REKA (BIM Project Intelligence) - Portable Pre-release ({version})\n"
+        f"REKA — BIM Project Intelligence Platform - Portable Pre-release ({version})\n"
         + "=" * 62
         + "\n\n"
         "1. Double-click REKA-Launcher.exe\n"
@@ -133,7 +158,7 @@ def stage(
         "Notes:\n"
         "- No Python or Node installation is required for this package.\n"
         "- Data, uploaded IFC files, and logs are stored in %LOCALAPPDATA%\\REKA.\n"
-        "- REKA is a codename and runs locally without authentication. Do not expose ports.\n"
+        "- Local single-user pre-release: runs without authentication. Do not expose ports.\n"
         "- For quantity takeoff on your own models, export IFC with Base Quantities enabled.\n"
     )
     (stage_dir / "START-HERE.txt").write_text(quick_start, encoding="utf-8")

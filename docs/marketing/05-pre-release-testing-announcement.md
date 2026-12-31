@@ -4,13 +4,17 @@
 
 ---
 
+<p align="center">
+  <img src="../../github/README-banner.svg" alt="REKA — BIM Project Intelligence Platform" width="1280" height="320" />
+</p>
+
 ## Title
 
 [Pre-release] REKA (BIM Project Intelligence) 0.2.0-alpha.1 — Windows portable package and public tester call
 
 Hi — we've tagged the first public-testing pre-release of **REKA (BIM Project Intelligence Platform)**, repository `bim-project-intelligence`.
 
-> Pre-release software: this is an alpha testing build, **not** a production release. REKA is a codename pending trademark clearance. Runs locally without authentication — do not expose ports to the internet.
+> Pre-release software: this is an alpha testing build, **not** a production release. REKA is the official product brand (not a trademark-cleared or registered trademark; formal clearance pending). Runs locally without authentication — do not expose ports to the internet.
 
 ### Try it on Windows (no Python, Node, or Docker required)
 
@@ -27,13 +31,15 @@ To run tests against your own models: upload IFC files with **Base Quantities en
 - Idempotent uploads per model (`409` on key reuse with different content; no duplicate jobs on replay).
 - Upload size enforcement at HTTP boundary (`413`), hardened local file storage (containment, symlink checks, atomic writes).
 - Windows launcher (GUI + CLI) with real HTTP health checks, port-conflict protection, and tracked-only shutdown.
+- Official REKA brand across the web app and launcher: official `REKA` lockups/monogram/favicons/manifest, purple palette with WCAG AA primary button contrast, official background art, standalone `/login` Workspace Access brand screen, branded loading/error/404 states, dark branded launcher GUI with startup splash and purple progress bar, and official exe icons + Windows version metadata (`REKA`, `0.2.0-alpha.1`).
+- `docs/BRAND_ASSETS.md` documents the full asset inventory, integration map, missing variants, and contrast checks.
 - GitHub Actions CI for backend tests, Alembic migration/drift check, and frontend typecheck/lint/build.
 - Clean-architecture audit fixes from Steps 1–6A.
 
 ### Checksums
 
 See the `.sha256` asset attached to this release:
-`c1e8a619c0195dbbc7d8c212c67b63ad951599405baaad63d8a8aab76aa0271c  REKA-Portable-0.2.0-alpha.1-win-x64.zip`
+`93d9a61892cd13913f83247beb7d6b1b10f49788c7be97faf8a02a8e6acb0eed  REKA-Portable-0.2.0-alpha.1-win-x64.zip`
 
 ### Full documentation
 

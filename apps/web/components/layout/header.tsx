@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FolderKanban, GitBranch } from "lucide-react";
 
+import { BrandMark } from "@/components/brand/brand-logo";
 import { Select } from "@/components/ui/select";
 import { apiFetch } from "@/lib/api/client";
 import { useProjectDetail, useProjects } from "@/lib/api/hooks";
@@ -40,7 +41,10 @@ export function Header() {
     <header className="sticky top-0 z-20 flex min-h-[var(--header-height)] flex-wrap items-center justify-between gap-3 border-b border-border bg-surface/95 px-5 py-2 backdrop-blur">
       <div className="min-w-0">
         <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-          <span>REKA</span>
+          <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
+            <BrandMark size={15} variant="favicon-simplified" className="rounded-[3px]" />
+            <span>REKA</span>
+          </span>
           <span aria-hidden="true">/</span>
           <span className="text-foreground">{currentWorkspace.label}</span>
         </div>

@@ -32,6 +32,13 @@ $DistRoot = Join-Path $RepoRoot "dist"
 $StageDir = Join-Path $DistRoot $PkgName
 $PyWork = Join-Path $DistRoot "pyinstaller-work"
 $PySpec = Join-Path $DistRoot "pyinstaller-spec"
+$PyVerDir = Join-Path $DistRoot "pyinstaller-version"
+$BrandIcon = Join-Path $RepoRoot "launcher\assets\reka-icon.ico"
+$BrandAssetsDir = Join-Path $RepoRoot "launcher\assets"
+
+if (-not (Test-Path $BrandIcon)) {
+    throw "Brand icon not found at $BrandIcon. Run python scripts/prepare_brand_assets.py first."
+}
 
 if (-not $SkipBuild) {
     & $Python -m PyInstaller --version | Out-Null
@@ -39,11 +46,16 @@ if (-not $SkipBuild) {
         throw "PyInstaller is not installed in .venv. Run: .\.venv\Scripts\python.exe -m pip install pyinstaller"
     }
 
+    & $Python (Join-Path $PSScriptRoot "generate_version_info.py") --version $Version --out-dir $PyVerDir
+    if ($LASTEXITCODE -ne 0) { throw "Failed to generate Windows version resources" }
+
     Write-Host "==> Building reka-api.exe" -ForegroundColor Cyan
     $pyiCommon = @("--noconfirm", "--clean", "--onefile", "--distpath", (Join-Path $DistRoot "bin"), "--workpath", $PyWork, "--specpath", $PySpec)
 
     & $Python -m PyInstaller @pyiCommon `
         --name "reka-api" `
+        --icon $BrandIcon `
+        --version-file (Join-Path $PyVerDir "reka-api-version.txt") `
         --paths (Join-Path $RepoRoot "apps\api") `
         --paths (Join-Path $RepoRoot "src") `
         --collect-all ifcopenshell `
@@ -58,6 +70,9 @@ if (-not $SkipBuild) {
     & $Python -m PyInstaller @pyiCommon `
         --name "REKA-Launcher" `
         --windowed `
+        --icon $BrandIcon `
+        --version-file (Join-Path $PyVerDir "REKA-Launcher-version.txt") `
+        --add-data "${BrandAssetsDir};assets" `
         (Join-Path $RepoRoot "launcher\reka_launcher.py")
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed for REKA-Launcher" }
 
@@ -67,7 +82,12 @@ if (-not $SkipBuild) {
         $env:NEXT_PUBLIC_API_URL = $ApiOrigin
         $env:NEXT_TELEMETRY_DISABLED = "1"
         $env:CI = "true"
-        & pnpm run build
+        $pnpmCmd = Get-Command pnpm.cmd -ErrorAction SilentlyContinue
+        if ($null -ne $pnpmCmd) {
+            & $pnpmCmd.Source run build
+        } else {
+            & pnpm run build
+        }
         if ($LASTEXITCODE -ne 0) { throw "Next.js production build failed" }
     } finally {
         Pop-Location

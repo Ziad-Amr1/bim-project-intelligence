@@ -3,7 +3,7 @@
 Thank you for testing REKA (BIM Project Intelligence Platform). REKA ingests open IFC models and turns them into queryable, versioned BIM data for project overviews, element exploration, quantity takeoff, quality rules, and revision comparison.
 
 > **Status:** Public pre-release MVP (`0.2.0-alpha.1` / release candidate snapshots).
-> **Codename:** REKA is an internal codename, not a cleared commercial trademark.
+> **Brand & legal notice:** REKA is the official product brand (owner-supplied brand kit in `branding/`), **not a trademark-cleared or registered trademark**. Formal trademark clearance is required before commercial adoption (see `docs/PRODUCT_IDENTITY.md`).
 
 ## Before you start: 5 things to know
 
@@ -20,9 +20,10 @@ Thank you for testing REKA (BIM Project Intelligence Platform). REKA ingests ope
 1. Download `REKA-Portable-<version>-win-x64.zip` from GitHub Releases (or build it with `scripts/build-windows-package.ps1`).
 2. Verify the zip hash against the accompanying `.sha256` file if desired.
 3. Extract the **entire** zip to a short path such as `C:\Apps\REKA-Portable` (do not run inside the zip archive).
-4. Double-click `REKA-Launcher.exe`.
+4. Double-click `REKA-Launcher.exe` (note the official purple monogram exe/taskbar icon, the dark `#110F1C` branded splash with the official `REKA` lockup, and the deep-purple **Start** button).
 5. Leave ports at `API 8000` and `Web 3000` (the prebuilt web bundle points to `http://127.0.0.1:8000`).
-6. Click **Start** and wait for both cards to show **Running & healthy**. The browser opens to `http://127.0.0.1:3000`.
+6. Click **Start** (purple progress bar shows while starting) and wait for both cards to show **Running & healthy**. The browser opens to `http://127.0.0.1:3000` (favicon, sidebar `REKA` lockup, manifest, and social metadata are all local).
+7. Right-click `REKA-Launcher.exe` and `reka-api.exe` → **Properties → Details**: verify Product Name `REKA`, File version / Product version `0.2.0-alpha.1`, and File description (`REKA Launcher` / `REKA Local API Service`).
 
 Where files go: `%LOCALAPPDATA%\REKA` (`reka.db`, `storage\`, `logs\`, `state.json`).
 
@@ -117,8 +118,10 @@ Use the seeded demo project first, then your own IFC exports.
    - Reuse the same `idempotency_key` with **different** file bytes in the same model → `409 Conflict`.
    - Try a file larger than `REKA_MAX_UPLOAD_SIZE_MB` (set to a small value like `5` for quick testing) → `413` and no model version created.
 
-### 3. Theme, responsiveness, and error states
-- Toggle dark/light theme (header toggle). Check tables, badges, and charts remain readable.
+### 3. Theme, branding, responsiveness, and error states
+- Open `http://localhost:3000/login` directly: confirm the standalone **REKA Workspace Access** brand screen renders without the workspace sidebar/header, with the official `REKA` lockup on the dark `#110F1C` panel, the three pillars (`Architecture & BIM`, `Data & Intelligence`, `Project & Build`), and the message `"Authentication is not enabled in this local development build. Open the workspace directly."` Clicking **Continue to Project Overview** opens `/`.
+- Check browser tab favicon (`/favicon.ico`, SVG icon link) and `http://localhost:3000/manifest.webmanifest` (HTTP 200).
+- Toggle dark/light theme (header toggle). Check the official `REKA` lockup switches appropriately (dark lockup on `#110F1C`, primary-light lockup on `#F3F1ED`), primary buttons stay deep purple with readable off-white text, and tables, badges, and charts remain readable.
 - Resize the browser to tablet (~768 px) and mobile (~390 px) widths. Note horizontal overflow or overlapping cards.
 - Stop the API in the launcher, then reload the web UI. Note whether error banners / retry states appear cleanly (and then restart the API).
 

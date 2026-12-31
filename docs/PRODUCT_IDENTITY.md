@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-This document defines the product identity of the platform in repository `bim-project-intelligence`: its brand and codename, target users, the problem it solves, its application structure, and the products it integrates with.
+This document defines the product identity of the platform in repository `bim-project-intelligence`: its official brand, target users, the problem it solves, its application structure, and the products it integrates with. For the file-by-file brand asset inventory and integration map, see [BRAND_ASSETS.md](./BRAND_ASSETS.md).
 
 The goal is to treat the platform as a **real software product with an identity, visual design, and clear software architecture**, rather than a repository that merely contains code.
 
@@ -14,19 +14,15 @@ We separate **Product Identity** from **Repository Identity**:
 
 | Layer | Value | Role |
 |---|---|---|
-| Product Brand (Codename) | **REKA** | Name displayed inside the application and product experience |
+| Product Brand | **REKA** | Official product brand displayed in UI, launcher, and brand artwork |
 | Product Descriptor | **BIM Project Intelligence Platform** | Explains what the product is |
-| Tagline | **Understand your building. Transform your project data.** | Product positioning statement |
+| Lockup Tagline | `BIM PROJECT INTELLIGENCE PLATFORM` | Micro-caps tagline embedded in official lockups (and repeated as HTML text in the login brand panel) |
+| Positioning Tagline | **Understand your building. Transform your project data.** | Product positioning statement |
 | GitHub Repository Name | `bim-project-intelligence` | Developer-facing repository name |
 
-### Product Lockup (Working Identity)
+### Official Product Lockup
 
-```text
-REKA
-BIM Project Intelligence Platform
-
-Understand your building. Transform your project data.
-```
+The official lockups live in `branding/logo/dark/REKA-primary-dark.svg` (dark surfaces) and `branding/logo/light/REKA-primary-light.svg` (light surfaces), with monochrome (`REKA-monochrome-white`, `REKA-monochrome-black`) and monogram (`REKA-monogram`) variants. Lockup composition (monogram pillars + `REKA` wordmark + `BIM PROJECT INTELLIGENCE PLATFORM` micro-caps tagline) is fixed artwork — never rearrange, recolor, stretch, or crop it.
 
 - Inside the app UI, users see **REKA** as the product name.
 - On GitHub and in developer documentation, `bim-project-intelligence` remains the descriptive repository name.
@@ -40,11 +36,11 @@ Understand your building. Transform your project data.
 
 ---
 
-## 3. Naming Status: Codename vs. Commercial Brand
+## 3. Naming Status: Official Brand vs. Legal Trademark Clearance
 
-> **Important:** REKA is currently approved as a **codename only**, not as a cleared commercial trademark.
+> **Important:** **REKA** is now the **official product brand** supplied by the project owner (brand kit in `branding/` and `github/`, integrated across the product). It is **not a trademark-cleared or registered trademark**.
 
-Adopting **REKA** as an internal product name does **not** mean commercial rights to the name are available.
+Using **REKA** as the official product brand in an open-source alpha pre-release does **not** mean exclusive commercial trademark rights to the name are secured.
 
 ### Known Conflicts / Existing Uses
 
@@ -56,18 +52,19 @@ Preliminary searches have already surfaced existing uses of the name:
 
 ### Requirements Before Commercial Adoption
 
-Before using **REKA** commercially or branding a public release around it, we must verify:
+Before using **REKA** as a paid or commercially marketed brand, the owner must verify:
 
 1. **Existing usage in AEC and software** — check competing or adjacent products in architecture, engineering, construction, BIM, and general software.
-2. **Trademark availability** — perform formal clearance in our target markets and relevant trademark classes (especially software/SaaS and construction technology).
+2. **Trademark availability** — perform formal clearance in target markets and relevant trademark classes (especially software/SaaS and construction technology), and file registrations if appropriate.
 3. **Domain availability** — check availability and cost of appropriate domains (`.com`, `.io`, `.app`, country domains as needed).
-4. **Confusion risk** — assess how closely conflicts sit to our target users (for example, a UI component library named Reka UI is adjacent to web/software tooling).
+4. **Confusion risk** — assess how closely conflicts sit to target users (for example, a UI component library named Reka UI is adjacent to web/software tooling).
 
 Until that clearance is complete:
 
-- `REKA` is used as the **internal codename** and application display placeholder.
+- `REKA` is used consistently as the **official product brand** with its official visual assets, not as a UI placeholder codename.
+- Documentation and release notes carry an accurate **trademark status** note in legal/limitations sections (never claiming registration or clearance) rather than repeating UI codename disclaimers.
 - The canonical product descriptor remains **BIM Project Intelligence Platform**.
-- No domain purchases, trademark filings, or public rebranding commitments are implied by this document.
+- No domain purchases or trademark filings are implied by the visual brand integration.
 
 ---
 
@@ -169,10 +166,13 @@ Integration between REKA and RevitAI Studio (or any other authoring tool) happen
 
 ## 9. Brand Usage Summary
 
-Until commercial clearance is completed:
-
-- **Product name in UI:** `REKA` (marked internally as codename)
+- **Product name in UI:** `REKA` (official lockups and marks from `branding/`)
 - **Descriptor:** `BIM Project Intelligence Platform`
-- **Tagline:** `Understand your building. Transform your project data.`
+- **Lockup tagline:** `BIM PROJECT INTELLIGENCE PLATFORM`
+- **Positioning tagline:** `Understand your building. Transform your project data.`
+- **Primary accent / action palette:** Primary Purple `#8B5CF6` (accents), Deep Purple `#6D28D9` (primary filled buttons & light primary), Soft Lavender `#A78BFA` (dark primary text), Off White `#F3F1ED` (light canvas / dark text), Core Dark `#110F1C` (dark canvas)
+- **Brand rules:** never modify logo artwork, colors, proportions, or clear space; preserve official backgrounds; keep semantic status colors distinct from brand purple
+- **Legal status:** official brand, trademark clearance/registration not yet completed (see Section 3)
 - **Repository:** `bim-project-intelligence`
 - **Core Python package name:** `reka_core`
+- **Full inventory & missing variants:** [BRAND_ASSETS.md](./BRAND_ASSETS.md)

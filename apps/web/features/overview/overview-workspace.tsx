@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,6 +16,7 @@ import {
   Upload,
 } from "lucide-react";
 
+import { BrandMark } from "@/components/brand/brand-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -87,11 +89,40 @@ export function OverviewWorkspace() {
   return (
     <div className="space-y-5">
       {/* Project Context Banner */}
-      <section className="rounded-lg border border-border bg-surface p-4 shadow-surface">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <section className="relative overflow-hidden rounded-xl border border-border bg-surface p-4 pt-5 shadow-surface">
+        <div className="absolute inset-x-0 top-0 z-10 h-1 bg-brand" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <Image
+            src="/branding/backgrounds/bg-dark-architectural.svg"
+            alt=""
+            width={1920}
+            height={1080}
+            unoptimized
+            className="hidden h-full w-full object-cover object-center dark:block"
+          />
+          <Image
+            src="/branding/backgrounds/bg-light-architectural.svg"
+            alt=""
+            width={1920}
+            height={1080}
+            unoptimized
+            className="block h-full w-full object-cover object-center dark:hidden"
+          />
+        </div>
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              {data.project_code && <Badge variant="outline" className="technical-id">{data.project_code}</Badge>}
+              <span
+                className="hidden items-center justify-center rounded-md border border-[#2E2948] bg-[#110F1C] p-1 dark:flex"
+                aria-hidden="true"
+              >
+                <BrandMark variant="monogram" size={26} className="rounded-none" />
+              </span>
+              {data.project_code && (
+                <Badge variant="outline" className="technical-id border-primary/30 bg-surface/85">
+                  {data.project_code}
+                </Badge>
+              )}
               <span className="text-xs text-muted-foreground">
                 {data.models_count} linked {data.models_count === 1 ? "model" : "models"} · {data.versions_count}{" "}
                 revisions
@@ -121,7 +152,7 @@ export function OverviewWorkspace() {
         </div>
 
         {selected_version && (
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded border border-border bg-elevated px-3 py-2.5 text-xs">
+          <div className="relative mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded border border-border bg-elevated/95 px-3 py-2.5 text-xs">
             <div className="flex items-center gap-2">
               <Layers className="size-3.5 text-primary" aria-hidden="true" />
               <span className="text-muted-foreground">Active version:</span>
@@ -144,7 +175,7 @@ export function OverviewWorkspace() {
         )}
 
         {selected_version?.status !== "processed" && selected_version && (
-          <p className="mt-3 text-xs text-warning">
+          <p className="relative mt-3 text-xs text-warning">
             Selected version is currently <strong>{selected_version.status}</strong>. Showing the most recent
             processed data available for project aggregates where applicable.
           </p>

@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [0.2.0-alpha.1] - Pre-release
 
 ### Added
+- Official REKA brand integration across the web app (purple palette tokens, primary/dark/light lockups, monogram, official background art, favicons, `manifest.webmanifest`, Open Graph/Twitter metadata, Workspace Access screen at `/login`, branded sidebar/header/overview banner/loading/error/404 states), Windows launcher (`#110F1C` branded GUI, startup splash screen, branded window/taskbar icon, deep-purple primary buttons, purple indeterminate progress bar), PyInstaller Windows icon and version resources (`ProductName=REKA`, `FileDescription` per executable, version `0.2.0-alpha.1`), README banner/dividers, release notes, and complete inventory in `docs/BRAND_ASSETS.md`. Reproducible staging scripts: `scripts/prepare_brand_assets.py` and `scripts/generate_version_info.py`.
 - Bounded chunked read at the HTTP upload boundary: oversized IFC uploads are rejected with HTTP `413` as soon as `REKA_MAX_UPLOAD_SIZE_MB` is exceeded (no parsing, storage write, or model record created); empty uploads return `422`.
 - GitHub Actions CI workflow covering backend `pytest`, Alembic migration upgrade + model drift check (`alembic check`), and frontend typecheck, lint, and production build.
 - Community and contributor documentation: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `ROADMAP.md`, `CHANGELOG.md`, issue forms, and pull request template.

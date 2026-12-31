@@ -1,20 +1,24 @@
 :root,
 .light {
-  --background: 210 20% 97%;
+  --background: 40 20% 94%;
   --surface: 0 0% 100%;
-  --surface-elevated: 210 20% 98%;
-  --foreground: 220 20% 13%;
-  --muted: 214 20% 93%;
-  --muted-foreground: 218 12% 38%;
-  --border: 218 16% 86%;
+  --surface-elevated: 40 27% 98%;
+  --foreground: 247 31% 11%;
+  --muted: 255 24% 91%;
+  --muted-foreground: 248 15% 31%;
+  --border: 255 24% 87%;
 
-  --primary: 173 72% 28%;
-  --primary-foreground: 0 0% 100%;
-  --primary-muted: 173 45% 92%;
-  --ring: 173 72% 28%;
+  --primary: 263 70% 50%;
+  --primary-foreground: 40 20% 94%;
+  --primary-muted: 258 81% 96%;
+  --primary-strong: 263 70% 50%;
+  --primary-strong-foreground: 40 20% 94%;
+  --primary-strong-hover: 263 69% 42%;
+  --brand: 258 90% 66%;
+  --ring: 263 70% 50%;
 
-  --accent: 212 72% 40%;
-  --accent-foreground: 0 0% 100%;
+  --accent: 263 70% 50%;
+  --accent-foreground: 40 20% 94%;
 
   --success: 152 62% 28%;
   --success-foreground: 0 0% 100%;
@@ -26,34 +30,38 @@
   --destructive-foreground: 0 0% 100%;
   --status-error: 0 66% 44%;
 
-  --chart-1: 173 68% 32%;
+  --chart-1: 263 70% 50%;
   --chart-2: 212 72% 46%;
   --chart-3: 262 52% 54%;
   --chart-4: 32 84% 46%;
   --chart-5: 152 54% 38%;
   --chart-6: 344 64% 50%;
 
-  --shadow-surface: 0 1px 2px rgb(15 23 42 / 0.05);
-  --shadow-dropdown: 0 8px 24px rgb(15 23 42 / 0.12);
-  --shadow-modal: 0 20px 50px rgb(15 23 42 / 0.18);
+  --shadow-surface: 0 1px 2px rgb(17 15 28 / 0.06);
+  --shadow-dropdown: 0 8px 24px rgb(17 15 28 / 0.12);
+  --shadow-modal: 0 20px 50px rgb(17 15 28 / 0.18);
 }
 
 .dark {
-  --background: 220 14% 8%;
-  --surface: 220 12% 11%;
-  --surface-elevated: 220 11% 14%;
-  --foreground: 210 20% 94%;
-  --muted: 220 10% 17%;
-  --muted-foreground: 218 10% 67%;
-  --border: 220 10% 20%;
+  --background: 249 30% 8%;
+  --surface: 250 40% 12%;
+  --surface-elevated: 251 44% 17%;
+  --foreground: 40 20% 94%;
+  --muted: 249 36% 18%;
+  --muted-foreground: 249 16% 68%;
+  --border: 250 27% 22%;
 
-  --primary: 173 62% 45%;
-  --primary-foreground: 180 40% 8%;
-  --primary-muted: 173 38% 16%;
-  --ring: 173 62% 45%;
+  --primary: 255 92% 76%;
+  --primary-foreground: 250 40% 12%;
+  --primary-muted: 254 37% 21%;
+  --primary-strong: 263 70% 50%;
+  --primary-strong-foreground: 40 20% 94%;
+  --primary-strong-hover: 263 69% 42%;
+  --brand: 258 90% 66%;
+  --ring: 258 90% 66%;
 
-  --accent: 212 75% 62%;
-  --accent-foreground: 220 20% 10%;
+  --accent: 255 92% 76%;
+  --accent-foreground: 250 40% 12%;
 
   --success: 152 55% 56%;
   --success-foreground: 150 40% 9%;
@@ -65,10 +73,14 @@
   --destructive-foreground: 0 0% 100%;
   --status-error: 2 78% 66%;
 
-  --chart-1: 173 62% 48%;
-  --chart-2: 212 78% 64%;
-  --chart-3: 264 62% 70%;
+  --chart-1: 258 90% 66%;
+  --chart-2: 212 80% 64%;
+  --chart-3: 275 68% 72%;
   --chart-4: 38 88% 62%;
   --chart-5: 152 54% 56%;
   --chart-6: 344 70% 68%;
+
+  --shadow-surface: 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-dropdown: 0 8px 24px rgb(0 0 0 / 0.4);
+  --shadow-modal: 0 20px 50px rgb(0 0 0 / 0.55);
 }

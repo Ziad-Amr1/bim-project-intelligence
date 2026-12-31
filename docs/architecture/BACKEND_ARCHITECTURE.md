@@ -284,7 +284,7 @@ Infrastructure adapters cut across domains cleanly: `infrastructure/ifc` produce
 | Decision | Choice |
 |---|---|
 | GitHub Repo | `bim-project-intelligence` |
-| Product Name | **REKA** (codename until trademark clearance) |
+| Product Name | **REKA** (official brand; legal trademark clearance pending) |
 | Frontend | Next.js + TypeScript |
 | UI Components | shadcn/ui |
 | Icons | Lucide React |

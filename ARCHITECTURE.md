@@ -1,8 +1,12 @@
+<p align="center">
+  <img src="./github/technical-header.svg" alt="REKA technical documentation" width="1280" height="160" />
+</p>
+
 # Architecture
 
 This document describes the implemented system architecture of **REKA (BIM Project Intelligence Platform)**, repository `bim-project-intelligence`.
 
-> **Codename notice:** REKA is an internal product codename pending trademark clearance (see [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md)). Repository name: `bim-project-intelligence`. Python core package: `reka_core`.
+> **Brand notice:** REKA is the official product brand from the owner-supplied brand kit, not a trademark-cleared or registered trademark (formal clearance required before commercial adoption; see [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md) and [docs/BRAND_ASSETS.md](./docs/BRAND_ASSETS.md)). Repository name: `bim-project-intelligence`. Python core package: `reka_core`.
 
 For Clean Architecture layer rules, see [docs/architecture/BACKEND_ARCHITECTURE.md](./docs/architecture/BACKEND_ARCHITECTURE.md). For delivery phases, see [docs/roadmap-and-mvp.md](./docs/roadmap-and-mvp.md).
 
@@ -156,13 +160,13 @@ Findings carry `rule_id`, `severity` (`error`, `warning`, `info`), `category`, `
 
 ## 7. Frontend Architecture (`apps/web`)
 
-- **Routing & Shell**: Next.js 15 App Router. Persistent `AppShell` with collapsible sidebar (7 workspaces + REKA codename disclaimer), header (breadcrumbs, project selector, version selector, API online/offline badge, theme toggle).
+- **Routing & Shell**: Next.js 15 App Router. `AppShell` renders full chrome (collapsible sidebar with official `BrandLockup`, header with breadcrumbs, project/version selectors, API status badge, theme toggle) on workspace routes and a standalone full-screen layout on `/login` (Workspace Access screen).
 - **State & Data**:
   - TanStack Query manages all server state and mutations, with targeted cache invalidation and polling for active processing jobs.
   - Zustand (`persist` middleware, `lib/store/workspace-store.ts`) stores `selectedProjectId` and `selectedVersionId` in `localStorage` (switching project resets version).
   - Zustand selectors read persisted state safely on client components.
 - **Design System**:
-  - Semantic HSL channel CSS variables in `styles/themes.css` (`.dark` graphite default + `.light`), token radii/shadows/durations in `styles/tokens.css`, typography variables (Inter sans, Cairo Arabic, Newsreader editorial, JetBrains Mono).
+  - Semantic HSL channel CSS variables in `styles/themes.css` (`.dark` `#110F1C` default + `.light` `#F3F1ED` off-white) driven by the official REKA palette (`--brand` `#8B5CF6`, Deep Purple `--primary-strong` `#6D28D9` filled buttons in both themes, dark text primary `#A78BFA` for WCAG AA contrast), token radii/shadows/durations in `styles/tokens.css`, typography variables (Inter sans, Cairo Arabic, Newsreader editorial, JetBrains Mono). Official logo/background files live in `apps/web/public/branding/` and render via `components/brand/brand-logo.tsx` (`next/image unoptimized` so original SVGs are served byte-identical).
   - Theme initialized pre-hydration via inline script in `app/layout.tsx` (`localStorage.getItem('reka-theme')`, default `dark`) and toggled via `ThemeToggle`.
   - Owned shadcn-style primitives in `components/ui/*` using `class-variance-authority` + `tailwind-merge` (`cn`); status indicators always pair icon + text (`StatusBadge`), never color alone.
   - Fixed category-to-chart-color slot mapping (`lib/utils/chart-colors.ts`) so Walls/Doors/Windows/Slabs/Columns/Beams keep consistent colors across charts.
@@ -231,7 +235,7 @@ Run: `.\.venv\Scripts\python.exe -m pytest -q` → **30 passed**.
 | ADR-006 | Raw IFC in storage port (`LocalFileStorage` now, MinIO/S3 adapter path) | Keep binary payloads out of relational tables | Multi-container deployments share `reka_storage` volume until S3 adapter lands |
 | ADR-007 | Immutable `ModelVersion` + `GlobalId` diffing | Auditable history and fast stored-data comparison | Per-version storage growth (expected) |
 | ADR-008 | Redis list queue with DB `QUEUED` sweep and `LocalThreadJobQueue` dev fallback | Resilient job execution plus frictionless local dev | Workers must tolerate duplicate delivery |
-| ADR-009 | REKA codename distinct from `bim-project-intelligence` repo name | UI brand exploration without premature trademark commitment | Brand clearance needed before commercial naming |
+| ADR-009 | REKA official product brand distinct from `bim-project-intelligence` repo name | Consistent product branding from owner-supplied brand kit while keeping descriptive repo/package names | Legal trademark clearance still needed before commercial adoption |
 | ADR-010 | Data engine before AI, IDS/BCF later phases | Analytics and quality findings must be deterministic first | IfcTester IDS and BCF export deferred to roadmap phases |
 
 ---
@@ -242,5 +246,5 @@ Run: `.\.venv\Scripts\python.exe -m pytest -q` → **30 passed**.
 - [docs/README.md](./docs/README.md) — Full documentation index
 - [docs/architecture/BACKEND_ARCHITECTURE.md](./docs/architecture/BACKEND_ARCHITECTURE.md) — Detailed Clean Architecture rules
 - [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) — REKA Design System specification
-- [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md) — Brand and codename governance
+- [docs/PRODUCT_IDENTITY.md](./docs/PRODUCT_IDENTITY.md) — Brand governance and legal trademark status
 - [docs/data-model.md](./docs/data-model.md), [docs/roadmap-and-mvp.md](./docs/roadmap-and-mvp.md) — Baseline design documents

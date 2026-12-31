@@ -1,9 +1,17 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 
 import { Header } from "./header";
 import { Sidebar } from "./sidebar";
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  if (pathname === "/login" || pathname.startsWith("/login/")) {
+    return <div className="min-h-screen bg-background text-foreground">{children}</div>;
+  }
+
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       <Sidebar />

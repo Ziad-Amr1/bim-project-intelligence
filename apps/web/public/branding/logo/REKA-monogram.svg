@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!-- Generator: Adobe Illustrator 31.0.1, SVG Export Plug-In . SVG Version: 9.03 Build 0)  -->
+<svg version="1.1" id="Logo_x5F_Variants" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px"
+	 y="0px" viewBox="0 0 512 512" style="enable-background:new 0 0 512 512;" xml:space="preserve">
+<g id="R_x5F_Monogram_x5F_color_x5F_dark_00000111158958192983506090000010019727456177486264_">
+	
+		<linearGradient id="Pillar_x5F_Tall_00000150791151490713561160000005018087497023555775_" gradientUnits="userSpaceOnUse" x1="64" y1="322.0388" x2="149.3344" y2="322.0388" gradientTransform="matrix(-4.371139e-08 1 -1 -4.371139e-08 428.706 215.3716)">
+		<stop  offset="0" style="stop-color:#7A52E0"/>
+		<stop  offset="0.55" style="stop-color:#4E349C"/>
+		<stop  offset="1" style="stop-color:#2A1E5C"/>
+	</linearGradient>
+	
+		<polygon id="Pillar_x5F_Tall_00000043455315841249035250000012806957780955395495_" style="fill:url(#Pillar_x5F_Tall_00000150791151490713561160000005018087497023555775_);" points="
+		64,245.336 149.334,196.073 149.334,448.005 64,448.005 	"/>
+	
+		<linearGradient id="Pillar_x5F_Front_00000072239256627239788060000010077786280324182409_" gradientUnits="userSpaceOnUse" x1="170.668" y1="359.3726" x2="256.0024" y2="359.3726" gradientTransform="matrix(-4.371139e-08 1 -1 -4.371139e-08 572.7078 146.0374)">
+		<stop  offset="0" style="stop-color:#9266F8"/>
+		<stop  offset="0.58" style="stop-color:#6240C2"/>
+		<stop  offset="1" style="stop-color:#3A287C"/>
+	</linearGradient>
+	
+		<polygon id="Pillar_x5F_Front_00000140729343107235297580000003763427570597983645_" style="fill:url(#Pillar_x5F_Front_00000072239256627239788060000010077786280324182409_);" points="
+		170.668,320.003 256.002,270.74 256.002,448.005 170.668,448.005 	"/>
+	<polygon id="Pillar_x5F_Tall_x5F_Highlight_00000044894975686045470270000010986847169612974985_" style="fill:#C0A8FF;" points="
+		64,245.336 149.334,196.073 149.334,201.406 64,250.669 	"/>
+	<polygon id="Pillar_x5F_Front_x5F_Highlight_00000029737801571936152280000002051828371535400844_" style="fill:#D8C8FF;" points="
+		170.668,320.003 256.002,270.74 256.002,276.074 170.668,325.337 	"/>
+	
+		<linearGradient id="Ribbon_x5F_Fold_00000104697854557682582400000005897566074818284961_" gradientUnits="userSpaceOnUse" x1="309.3364" y1="298.2696" x2="448.0048" y2="298.2696" gradientTransform="matrix(-0.866 -0.5 0.5 -0.866 550.5408 771.7898)">
+		<stop  offset="0" style="stop-color:#4A2C96"/>
+		<stop  offset="0.55" style="stop-color:#8B5CF6"/>
+		<stop  offset="1" style="stop-color:#A27CFC"/>
+	</linearGradient>
+	
+		<polygon id="Ribbon_x5F_Fold_00000132087835286160099890000016543538289016984962_" style="fill:url(#Ribbon_x5F_Fold_00000104697854557682582400000005897566074818284961_);" points="
+		392.537,256.091 448.005,288.127 309.336,368.182 309.336,304.181 	"/>
+	
+		<linearGradient id="Ribbon_x5F_Leg_00000126311322693192091160000015337210746601679012_" gradientUnits="userSpaceOnUse" x1="309.3364" y1="376.1929" x2="448.0048" y2="376.1929" gradientTransform="matrix(0.866 0.5 -0.5 0.866 238.7786 -138.9484)">
+		<stop  offset="0" style="stop-color:#766C8E"/>
+		<stop  offset="0.3" style="stop-color:#CCC8CA"/>
+		<stop  offset="0.7" style="stop-color:#EAE6E0"/>
+		<stop  offset="1" style="stop-color:#D2CDC6"/>
+	</linearGradient>
+	
+		<polygon id="Ribbon_x5F_Leg_00000169545813895815543940000014797566036340529067_" style="fill:url(#Ribbon_x5F_Leg_00000126311322693192091160000015337210746601679012_);" points="
+		309.336,304.181 448.005,384.235 448.005,448.005 309.336,368.182 	"/>
+	
+		<linearGradient id="Ribbon_x5F_Top_00000159455605724018200390000001838462807687507338_" gradientUnits="userSpaceOnUse" x1="170.668" y1="176.0636" x2="448.0048" y2="176.0636" gradientTransform="matrix(0.866 0.5 -0.5 0.866 129.475 -131.0802)">
+		<stop  offset="0" style="stop-color:#F5F3EE"/>
+		<stop  offset="0.65" style="stop-color:#E2DED8"/>
+		<stop  offset="1" style="stop-color:#CCC7C0"/>
+	</linearGradient>
+	
+		<polygon id="Ribbon_x5F_Top_00000057832201827738056520000009465617224181252008_" style="fill:url(#Ribbon_x5F_Top_00000159455605724018200390000001838462807687507338_);" points="
+		170.668,64 448.005,224.126 448.005,288.127 170.668,128.001 	"/>
+</g>
+</svg>

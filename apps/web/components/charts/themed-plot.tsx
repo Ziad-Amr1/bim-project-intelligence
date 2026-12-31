@@ -23,7 +23,7 @@ export interface PlotTheme {
 
 function hslVar(name: string): string {
   const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return raw ? `hsl(${raw.split(/\s+/).join(", ")})` : "#2bb5a0";
+  return raw ? `hsl(${raw.split(/\s+/).join(", ")})` : "#8B5CF6";
 }
 
 export function usePlotTheme(): PlotTheme | null {

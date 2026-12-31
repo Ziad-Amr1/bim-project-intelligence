@@ -5,6 +5,10 @@
 
 ---
 
+<p align="center">
+  <img src="../../github/technical-header.svg" alt="REKA technical deep dive" width="1280" height="160" />
+</p>
+
 ## Title
 
 What a technical audit of an IFC ingestion platform actually found: idempotency, orphan files, symlink traps, and 834 MB of RAM

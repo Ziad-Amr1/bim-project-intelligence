@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-REKA is currently a pre-release MVP project (`0.x` versions, codename stage). Only the latest release and `main` receive security fixes. Do not expose REKA directly to the public internet in its current state.
+REKA is currently a pre-release MVP project (`0.x` versions, alpha pre-release stage). Only the latest release and `main` receive security fixes. Do not expose REKA directly to the public internet in its current state.
 
 ## Reporting a vulnerability
 

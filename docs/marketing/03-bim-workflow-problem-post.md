@@ -15,7 +15,7 @@ When a design coordination team exchanges IFC models every few weeks, most of th
 - Which elements are missing type assignments, level containment, or required properties (`IsExternal`, `LoadBearing`) before we coordinate?
 - Where did a quantity number come from? Is it an IFC Base Quantity from the authoring export, or a rough geometric estimate someone computed later?
 
-I've been working on an open-source project exploring this from a data-first angle (working codename **REKA**, Apache-2.0). It deliberately avoids doing 3D geometry and AI predictions in the MVP and focuses on canonical model data and provenance:
+I've been working on an open-source project exploring this from a data-first angle (**REKA — BIM Project Intelligence Platform**, repo `bim-project-intelligence`, Apache-2.0). It deliberately avoids doing 3D geometry and AI predictions in the MVP and focuses on canonical model data and provenance:
 
 1. **Immutable revisions (`ModelVersion`)** matched across uploads by IFC `GlobalId`, with explicit `added`, `removed`, `changed`, and `unchanged` sets and changed-field lists.
 2. **Quantity takeoff strictly from IFC `Qto_*` Base Quantities** with canonical unit normalization and `qset_name` provenance. If Base Quantities aren't in the export, the platform flags them missing rather than guessing.

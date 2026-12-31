@@ -1,22 +1,28 @@
-# REKA (BIM Project Intelligence) — v0.2.0-alpha.1 Pre-release Notes
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Ziad-Amr1/bim-project-intelligence/main/github/README-banner.svg" alt="REKA — BIM Project Intelligence Platform" width="1280" height="320" />
+</p>
+
+# REKA (BIM Project Intelligence Platform) — v0.2.0-alpha.1 Pre-release Notes
 
 **Tag:** `v0.2.0-alpha.1` · **Status:** Public testing pre-release (**pre-release software, not for production**) · **License:** Apache-2.0
 
-> "REKA" is an internal codename and is not trademark-cleared. This build has **no authentication** and must only be run locally — never expose ports `8000` or `3000` to the internet.
+![REKA Social Preview](https://raw.githubusercontent.com/Ziad-Amr1/bim-project-intelligence/main/github/social-preview.png)
+
+> **Brand & legal notice:** REKA is the official product brand supplied by the project owner. It is **not a trademark-cleared or registered trademark** (formal clearance required before commercial adoption). This build has **no authentication** and must only be run locally — never expose ports `8000` or `3000` to the internet.
 
 ## Download (Windows x64 Portable)
 
 Asset on the release page: **`REKA-Portable-0.2.0-alpha.1-win-x64.zip`**
 
-- Size: **159,397,687 bytes (152.01 MiB)**
-- SHA-256: `c1e8a619c0195dbbc7d8c212c67b63ad951599405baaad63d8a8aab76aa0271c`
+- Size: **168,647,831 bytes (160.84 MiB)**
+- SHA-256: `93d9a61892cd13913f83247beb7d6b1b10f49788c7be97faf8a02a8e6acb0eed`
 - Sidecar asset `REKA-Portable-0.2.0-alpha.1-win-x64.zip.sha256` contains the same digest.
 
 Verify your download before running:
 
 ```powershell
 (Get-FileHash .\REKA-Portable-0.2.0-alpha.1-win-x64.zip -Algorithm SHA256).Hash.ToLower()
-# Must print: c1e8a619c0195dbbc7d8c212c67b63ad951599405baaad63d8a8aab76aa0271c
+# Must print: 93d9a61892cd13913f83247beb7d6b1b10f49788c7be97faf8a02a8e6acb0eed
 ```
 
 ## Quick start (Windows — no Python, Node, or Docker needed)
@@ -35,6 +41,15 @@ The package includes `START-HERE.txt` and `TESTER_GUIDE.md` for offline reading,
 - Docker Compose (`docker compose up --build`): validated with `docker compose config`; container builds were not executed on the release machine because its Docker daemon was off.
 
 ## Highlights of this pre-release
+
+### Official REKA brand integration
+
+- **Official brand palette & design tokens:** Primary Purple `#8B5CF6` accents, Deep Purple `#6D28D9` filled primary buttons in both light and dark themes (with Off White `#F3F1ED` text, WCAG AA 6.3:1 contrast; `#5B21B6` hover 7.96:1), Soft Lavender `#A78BFA` dark-mode primary text on `#110F1C` (`6.96:1`), and Off White `#F3F1ED` light canvas. Semantic success/warning/error/info colors are preserved.
+- **Official logos, monogram, and background artwork:** `BrandLockup` (dark/light/primary/single-color variants) and `BrandMark` in the sidebar masthead, collapsed rail, header breadcrumb, and Overview `Project Context Banner`; original SVGs served locally from `/branding/` via `next/image` `unoptimized` (byte-identical to `branding/` originals).
+- **Favicons, manifest, and metadata:** Multi-size `favicon.ico` at `/favicon.ico`, `favicon-simplified.svg` + PNG + apple-touch icon links, `manifest.webmanifest` with official colors and icons, Open Graph (`/branding/social-preview.png`, 1280x640), Twitter `summary_large_image`, and theme-color meta tags.
+- **Workspace Access screen (`/login`):** Dedicated full-screen brand entry view (official architectural background art, `#110F1C` brand panel with `REKA` lockup and official pillars) stating `"Authentication is not enabled in this local development build. Open the workspace directly."` — no login enforcement added; all 7 workspaces still open directly.
+- **Branded states:** New branded `loading.tsx`, `error.tsx` (retry boundary), and `not-found.tsx` (404), updated `EmptyState` icon tiles and `ErrorState` accent styling, and Plotly fallback chart color updated to `#8B5CF6`. UI codename badge/disclaimer removed.
+- **Full asset record:** `docs/BRAND_ASSETS.md` documents every original file, integration map, verified contrast ratios, missing variants (Text-Only wordmark, separate reversed-on-brand-color, light-surface-tuned monogram, Sora/IBM Plex Sans font files), and the manual GitHub Social Preview upload step.
 
 ### End-to-end BIM workspace
 
@@ -56,6 +71,8 @@ The package includes `START-HERE.txt` and `TESTER_GUIDE.md` for offline reading,
 ### Windows launcher and portable package
 
 - GUI (Tkinter) + full CLI (`doctor`, `start`, `stop`, `status`, `restart`) with real `/health` and `/` HTTP checks, port-conflict protection, tracked PID + command-line-marker verified shutdown, and log viewer.
+- **Branded launcher window & splash:** `#110F1C` background with `#8B5CF6` top accent bar, official lockup header (`logo-header-320.png`), `v0.2.0-alpha.1 · ALPHA` badge, `#16122A` status cards, deep-purple Start button, purple indeterminate progress bar during Start/Stop/Restart, branded taskbar/window icon, and a non-blocking `880x495` startup splash (dismiss on click/Escape, `--no-splash` and `--splash-ms` options).
+- **Executable icons & version metadata:** Both `REKA-Launcher.exe` and `reka-api.exe` carry the official multi-size icon (`reka-icon.ico`, sizes 16–256) and Windows version resources (`ProductName: REKA`, `FileVersion`/`ProductVersion: 0.2.0-alpha.1`, `FileDescription`, `OriginalFilename`; no invented `CompanyName`).
 - Self-contained PyInstaller backend (`reka-api.exe` with bundled Python + IfcOpenShell), windowed launcher, and bundled `node.exe` running Next.js standalone.
 - Local directory junctions created at first start on the user's machine from a relative `node_modules-links.json` manifest, so extraction to any path works without admin rights.
 
@@ -68,11 +85,14 @@ The package includes `START-HERE.txt` and `TESTER_GUIDE.md` for offline reading,
 
 ## Verification summary
 
-- **Backend (local Windows + clean clone):** `107 passed, 0 skipped`, 0 failures; Alembic `upgrade head` and `alembic check` exit 0 on SQLite.
-- **Backend (GitHub Actions CI, `ubuntu-latest`):** `106 passed, 1 skipped in 4.72s` — the single skip is an optional external-model benchmark test (`test_working_ifc_reference.py`) whose local file is intentionally not committed. Alembic drift gate green.
-- **Frontend (clean clone and GitHub Actions CI on Node 20 / pnpm 12.4.1):** `pnpm install --frozen-lockfile`, `typecheck`, `lint`, and `build` all exit 0 with no lockfile mutation.
-- **CI run:** https://github.com/Ziad-Amr1/bim-project-intelligence/actions/runs/53019429628
-- **Portable artifact:** verified from an isolated extracted zip (`repo_root: null`), frozen API parsed an uploaded IFC to 12 elements, web and API healthy, self-hosted fonts served locally, clean shutdown freeing ports 8000 and 3000. All 2,052 `SHA256SUMS.txt` hashes verified inside the zip.
+<!-- CI_RUN_URL_PLACEHOLDER: replaced in GitHub Release body with the exact brand-integration commit CI run URL; kept out of committed git files to avoid a commit-chasing loop. -->
+- **Brand-integration commit CI:** GitHub Actions `CI` workflow on the pushed `main` commit (exact run URL included in the GitHub Release body; see commit history on `main`).
+- **Backend (local Windows, brand-integration working tree):** `107 passed in 27.53s`, 0 failures, 0 skipped; Alembic `upgrade head` and `alembic check` exit 0 on isolated SQLite (`No new upgrade operations detected.`).
+- **Backend (GitHub Actions CI on Ubuntu, expected skip pattern):** the single CI skip is an optional external-model benchmark test (`test_working_ifc_reference.py`) whose local file is intentionally not committed (`106 passed, 1 skipped`).
+- **Frontend (brand-integration working tree and GitHub Actions CI on Node 20 / pnpm 12.4.1):** `pnpm install --frozen-lockfile`, `typecheck`, `lint` (`✔ No ESLint warnings or errors`), and production `build` (`Compiled successfully in 73s`, 12 static pages) all exit 0 with zero lockfile mutation.
+- **Executable icons & version metadata:** verified on both built and staged exes — official multi-size icon (7 `RT_ICON` sizes, 1 `RT_GROUP_ICON`), `ProductName: REKA`, `FileVersion`/`ProductVersion: 0.2.0-alpha.1`, fixed version `(0, 2, 0, 1)`, correct `FileDescription`/`OriginalFilename`, no invented `CompanyName` or `LegalCopyright`.
+- **Portable artifact (freshly extracted final shipped zip):** verified sidecar `.sha256` and all **2,112** `SHA256SUMS.txt` hashes inside the zip; `doctor` reports `repo_root: null` and `brand_assets.all_present: true`; all **20** `/branding/` files plus `/favicon.ico` and `/manifest.webmanifest` return HTTP 200 (byte-identical to originals); frozen API parsed an uploaded IFC to **12 elements**; `doctor`/`start`/`stop` ran two clean start/stop cycles freeing ports `8000` and `3000`; Edge DOM checks passed on `/` and `/login`.
+- **Launcher & screenshots:** native launcher window and splash captured from packaged `REKA-Launcher.exe` (`PrintWindow`), verified by Pillow dimensions/variance and Windows OCR (`winsdk`); web screenshots verified by CDP DOM text, theme/layout checks, and loaded visible brand images (programmatic verification only — eyeball captures for visual sign-off).
 
 Full details, timings, and unverified areas: [docs/QA_REPORT.md](https://github.com/Ziad-Amr1/bim-project-intelligence/blob/main/docs/QA_REPORT.md).
 

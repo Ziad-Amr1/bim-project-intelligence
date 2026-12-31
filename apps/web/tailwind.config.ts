@@ -22,7 +22,11 @@ const config: Config = {
           DEFAULT: "hsl(var(--primary) / <alpha-value>)",
           foreground: "hsl(var(--primary-foreground) / <alpha-value>)",
           muted: "hsl(var(--primary-muted) / <alpha-value>)",
+          strong: "hsl(var(--primary-strong) / <alpha-value>)",
+          "strong-foreground": "hsl(var(--primary-strong-foreground) / <alpha-value>)",
+          "strong-hover": "hsl(var(--primary-strong-hover) / <alpha-value>)",
         },
+        brand: "hsl(var(--brand) / <alpha-value>)",
         muted: {
           DEFAULT: "hsl(var(--muted) / <alpha-value>)",
           foreground: "hsl(var(--muted-foreground) / <alpha-value>)",
