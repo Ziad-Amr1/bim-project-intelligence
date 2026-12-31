@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a reproducible defect in REKA
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping test REKA. REKA is an early MVP codename project; please include enough detail to reproduce the issue locally.
+  - type: dropdown
+    id: environment
+    attributes:
+      label: How are you running REKA?
+      options:
+        - Local Python + Node (no Docker)
+        - Docker Compose
+        - Windows launcher
+        - Portable package
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: REKA version or commit SHA
+      placeholder: "e.g. v0.2.0-alpha.1 or commit short SHA"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "e.g. Windows 11 23H2, Ubuntu 24.04"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include expected vs actual behavior and exact error messages.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start API / web with ...
+        2. Upload model with schema ...
+        3. Open workspace ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs (sanitized)
+      description: Remove local user names, machine paths, tokens, and confidential project data before pasting.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Data privacy
+      options:
+        - label: I removed personal paths, credentials, and confidential BIM data from this report.
+          required: true

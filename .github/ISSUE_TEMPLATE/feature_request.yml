@@ -1,0 +1,24 @@
+name: Feature request
+description: Propose a focused improvement for BIM project intelligence
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / workflow pain point
+      description: Describe the BIM workflow problem (e.g. IFC export quality, revision review, quantity provenance).
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: What should REKA do? Mention relevant standards (IFC2x3, IFC4, IFC4.3, IDS, BCF) if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Out of scope / non-goals
+      description: Help keep the change small enough to review and test.

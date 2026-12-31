@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation & architecture
+    url: https://github.com/Ziad-Amr1/bim-project-intelligence/tree/main/docs
+    about: Read architecture notes, setup instructions, and known pre-release limitations.
