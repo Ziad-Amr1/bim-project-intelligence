@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 
 from app.core.dependencies import AppContainer, get_container
 from app.schemas.models import (
@@ -13,7 +13,7 @@ from app.schemas.models import (
     VersionComparisonResponse,
 )
 from reka_core.application.ingestion.dto import UploadIfcCommand
-from reka_core.domain.exceptions import EntityNotFoundError
+from reka_core.domain.exceptions import DomainValidationError, EntityNotFoundError
 
 router = APIRouter(tags=["Models & IFC"])
 
@@ -37,8 +37,28 @@ def list_project_models(
     ]
 
 
+async def _read_upload_limited(upload: UploadFile, max_bytes: int) -> bytes:
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await upload.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"IFC file exceeds the maximum size of {max_bytes // (1024 * 1024)} MB",
+            )
+        chunks.append(chunk)
+    content = b"".join(chunks)
+    if not content:
+        raise DomainValidationError("Uploaded IFC file is empty")
+    return content
+
+
 @router.post("/projects/{project_id}/models", response_model=UploadIfcResponse, status_code=202)
-def upload_ifc_model(
+async def upload_ifc_model(
     project_id: UUID,
     file: UploadFile = File(...),
     source_application: str = Form(default="Revit"),
@@ -51,7 +71,8 @@ def upload_ifc_model(
     export_configuration: str | None = Form(default=None),
     container: AppContainer = Depends(get_container),
 ):
-    content = file.file.read()
+    max_bytes = container.settings.max_upload_size_mb * 1024 * 1024
+    content = await _read_upload_limited(file, max_bytes)
     idem = idempotency_key or uuid4().hex
     command = UploadIfcCommand(
         project_id=project_id,

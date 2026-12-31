@@ -1,7 +1,8 @@
 from functools import lru_cache
+from typing import Annotated
 
 from pydantic import field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class AppSettings(BaseSettings):
@@ -19,7 +20,7 @@ class AppSettings(BaseSettings):
     seed_demo_data: bool = True
     storage_dir: str = "storage"
     redis_url: str | None = None
-    cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     max_upload_size_mb: int = 500
 
     @field_validator("cors_origins", mode="before")

@@ -29,7 +29,7 @@ def create_app(
 
     app = FastAPI(
         title=settings.app_name,
-        version="0.1.0",
+        version="0.2.0-alpha.1",
         description="REKA (BIM Project Intelligence Platform) REST API — IFC ingestion, model data, QTO, quality, and revision analytics.",
     )
 
@@ -75,7 +75,7 @@ def create_app(
 
     @app.get("/health", tags=["System"])
     def health() -> dict:
-        return {"status": "ok", "service": "reka-api", "version": "0.1.0"}
+        return {"status": "ok", "service": "reka-api", "version": "0.2.0-alpha.1"}
 
     @app.get("/ready", tags=["System"])
     def ready() -> JSONResponse:
