@@ -21,4 +21,6 @@ class Project:
             raise ProjectRuleError("Project name must not be empty")
         if len(self.name) > 200:
             raise ProjectRuleError("Project name must be 200 characters or fewer")
-        self.code = self.code.strip() if self.code else None
+        self.code = (self.code.strip() or None) if self.code is not None else None
+        if self.code is not None and len(self.code) > 64:
+            raise ProjectRuleError("Project code must be 64 characters or fewer")

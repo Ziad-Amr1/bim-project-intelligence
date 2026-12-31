@@ -15,9 +15,11 @@ class ModelVersionResponse(BaseModel):
     export_configuration: str | None = None
     file_name: str
     file_size_bytes: int
+    file_hash: str
     status: str
     progress: float
     processing_error: str | None = None
+    processing_warnings: list[str] = Field(default_factory=list)
     uploaded_at: datetime
     processed_at: datetime | None = None
 
@@ -64,6 +66,7 @@ class ElementResponse(BaseModel):
     ifc_entity_type: str
     category: str
     name: str | None = None
+    object_type: str | None = None
     type_name: str | None = None
     level_name: str | None = None
     is_external: bool | None = None

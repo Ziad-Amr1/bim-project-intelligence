@@ -2,6 +2,7 @@ import copy
 from uuid import UUID
 
 from reka_core.domain.elements.entities import Element
+from reka_core.domain.exceptions import DomainConflictError
 from reka_core.domain.models.entities import Model, ModelVersion, ModelVersionStatus
 from reka_core.domain.models.findings import FindingSeverity, QualityFinding
 from reka_core.domain.projects.entities import Project
@@ -29,6 +30,10 @@ class _ProjectRepo:
         self._data = data
 
     def add(self, project: Project) -> None:
+        if project.code is not None and any(
+            p.id != project.id and p.code == project.code for p in self._data["projects"].values()
+        ):
+            raise DomainConflictError(f"Project code '{project.code}' already exists")
         self._data["projects"][project.id] = copy.deepcopy(project)
 
     def get(self, project_id: UUID) -> Project | None:
@@ -41,7 +46,7 @@ class _ProjectRepo:
 
     def get_by_code(self, code: str) -> Project | None:
         for project in self._data["projects"].values():
-            if project.code and project.code.lower() == code.lower():
+            if project.code is not None and project.code == code:
                 return copy.deepcopy(project)
         return None
 
@@ -51,6 +56,15 @@ class _ModelRepo:
         self._data = data
 
     def add_model(self, model: Model) -> None:
+        if any(
+            m.id != model.id
+            and m.project_id == model.project_id
+            and m.source_model_identifier == model.source_model_identifier
+            for m in self._data["models"].values()
+        ):
+            raise DomainConflictError(
+                f"Model with source_model_identifier '{model.source_model_identifier}' already exists in project"
+            )
         self._data["models"][model.id] = copy.deepcopy(model)
 
     def get_model(self, model_id: UUID) -> Model | None:
@@ -70,6 +84,15 @@ class _ModelRepo:
         return copy.deepcopy(models)
 
     def add_version(self, version: ModelVersion) -> None:
+        if any(
+            v.id != version.id
+            and v.model_id == version.model_id
+            and v.idempotency_key == version.idempotency_key
+            for v in self._data["versions"].values()
+        ):
+            raise DomainConflictError(
+                f"idempotency_key '{version.idempotency_key}' already exists for this model"
+            )
         self._data["versions"][version.id] = copy.deepcopy(version)
 
     def update_version(self, version: ModelVersion) -> None:
@@ -79,11 +102,20 @@ class _ModelRepo:
         found = self._data["versions"].get(version_id)
         return copy.deepcopy(found) if found else None
 
-    def find_version_by_idempotency_key(self, idempotency_key: str) -> ModelVersion | None:
-        for version in self._data["versions"].values():
-            if version.idempotency_key == idempotency_key:
-                return copy.deepcopy(version)
-        return None
+    def find_version_by_idempotency_key(
+        self,
+        idempotency_key: str,
+        model_id: UUID | None = None,
+    ) -> ModelVersion | None:
+        matches = [
+            v
+            for v in self._data["versions"].values()
+            if v.idempotency_key == idempotency_key and (model_id is None or v.model_id == model_id)
+        ]
+        if not matches:
+            return None
+        matches.sort(key=lambda v: v.uploaded_at)
+        return copy.deepcopy(matches[0])
 
     def list_versions(
         self,
@@ -110,6 +142,8 @@ class _ElementRepo:
         self._data = data
 
     def replace_for_version(self, model_version_id: UUID, elements: list[Element]) -> None:
+        if len({e.global_id for e in elements}) != len(elements):
+            raise DomainConflictError("Duplicate global_id values within model version")
         self._data["elements"][model_version_id] = copy.deepcopy(elements)
 
     def list_by_version(self, model_version_id: UUID) -> list[Element]:

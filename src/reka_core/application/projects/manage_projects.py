@@ -1,7 +1,11 @@
 from uuid import UUID
 
 from reka_core.application.ports import UoWFactory
-from reka_core.domain.exceptions import DomainValidationError, EntityNotFoundError
+from reka_core.domain.exceptions import (
+    DomainConflictError,
+    DomainValidationError,
+    EntityNotFoundError,
+)
 from reka_core.domain.projects.entities import Project
 
 
@@ -10,12 +14,15 @@ class CreateProjectUseCase:
         self._uow_factory = uow_factory
 
     def execute(self, name: str, code: str | None = None, description: str | None = None) -> Project:
-        project = Project(name=name, code=code.strip() if code else None, description=description)
-        with self._uow_factory() as uow:
-            if project.code and uow.projects.get_by_code(project.code):
-                raise DomainValidationError(f"Project code '{project.code}' already exists")
-            uow.projects.add(project)
-            uow.commit()
+        project = Project(name=name, code=code, description=description)
+        try:
+            with self._uow_factory() as uow:
+                if project.code and uow.projects.get_by_code(project.code):
+                    raise DomainValidationError(f"Project code '{project.code}' already exists")
+                uow.projects.add(project)
+                uow.commit()
+        except DomainConflictError as exc:
+            raise DomainValidationError(f"Project code '{project.code}' already exists") from exc
         return project
 
 

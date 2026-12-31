@@ -35,6 +35,9 @@ class ModelORM(Base):
 
 class ModelVersionORM(Base):
     __tablename__ = "model_versions"
+    __table_args__ = (
+        UniqueConstraint("model_id", "idempotency_key", name="uq_model_version_idempotency_key"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     model_id: Mapped[str] = mapped_column(String(36), ForeignKey("models.id"), nullable=False, index=True)
@@ -46,10 +49,11 @@ class ModelVersionORM(Base):
     file_uri: Mapped[str | None] = mapped_column(Text, nullable=True)
     file_size_bytes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     file_hash: Mapped[str] = mapped_column(String(64), nullable=False)
-    idempotency_key: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
+    idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     progress: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     processing_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    processing_warnings: Mapped[list] = mapped_column(JSON, default=list, server_default="[]", nullable=False)
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

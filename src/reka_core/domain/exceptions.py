@@ -15,3 +15,7 @@ class DomainValidationError(DomainError):
 
 class InvalidStateTransitionError(DomainError):
     pass
+
+
+class DomainConflictError(DomainError):
+    pass

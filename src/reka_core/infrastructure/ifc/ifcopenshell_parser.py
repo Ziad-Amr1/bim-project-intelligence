@@ -184,7 +184,7 @@ class IfcOpenShellParser:
 
             element = Element(
                 model_version_id=model_version_id,
-                global_id=str(getattr(product, "GlobalId", "") or f"ifc-{product.id()}"),
+                global_id=str(getattr(product, "GlobalId", "") or "").strip(),
                 ifc_entity_type=product.is_a(),
                 category=category_for(product.is_a()),
                 name=getattr(product, "Name", None) and str(product.Name),

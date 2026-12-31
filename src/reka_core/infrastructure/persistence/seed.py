@@ -3,6 +3,7 @@ from uuid import UUID
 
 from reka_core.application.ports import UoWFactory
 from reka_core.domain.elements.entities import Element, PropertyValue
+from reka_core.domain.exceptions import DomainConflictError
 from reka_core.domain.models.entities import Model, ModelVersion, ModelVersionStatus
 from reka_core.domain.projects.entities import Project
 from reka_core.domain.quantities.entities import Quantity, QuantityKind, QuantitySourceType
@@ -40,34 +41,41 @@ def seed_demo_project(uow_factory: UoWFactory, quality_checks) -> Project | None
         ("Rev 02 - 2026-12-22", 148, 1, 3.5),
     ]
 
-    with uow_factory() as uow:
-        uow.projects.add(project)
-        uow.models.add_model(model)
+    try:
+        with uow_factory() as uow:
+            uow.projects.add(project)
+            uow.models.add_model(model)
 
-        for label, target_count, rev_index, progress_variation in versions_spec:
-            version = ModelVersion(
-                model_id=model.id,
-                version_label=label,
-                source_application="Revit 2026",
-                file_name=f"TowerB_Arch_{label.split(' ')[1]}.ifc",
-                file_hash=f"demo-{label[:7]}",
-                idempotency_key=f"seed-{label[:7]}",
-                ifc_schema="IFC4",
-                export_configuration="Coordination View 2.0",
-                file_size_bytes=18_400_000,
-                status=ModelVersionStatus.PROCESSED,
-                progress=100.0,
-            )
-            version.processed_at = utc_now()
-            uow.models.add_version(version)
+            for label, target_count, rev_index, progress_variation in versions_spec:
+                version = ModelVersion(
+                    model_id=model.id,
+                    version_label=label,
+                    source_application="Revit 2026",
+                    file_name=f"TowerB_Arch_{label.split(' ')[1]}.ifc",
+                    file_hash=f"demo-{label[:7]}",
+                    idempotency_key=f"seed-{label[:7]}",
+                    ifc_schema="IFC4",
+                    export_configuration="Coordination View 2.0",
+                    file_size_bytes=18_400_000,
+                    status=ModelVersionStatus.PROCESSED,
+                    progress=100.0,
+                )
+                version.processed_at = utc_now()
+                uow.models.add_version(version)
 
-            elements, quantities = _build_elements_and_quantities(
-                version.id, target_count, rev_index, progress_variation
-            )
-            uow.elements.replace_for_version(version.id, elements)
-            uow.quantities.replace_for_version(version.id, quantities)
+                elements, quantities = _build_elements_and_quantities(
+                    version.id, target_count, rev_index, progress_variation
+                )
+                uow.elements.replace_for_version(version.id, elements)
+                uow.quantities.replace_for_version(version.id, quantities)
 
-        uow.commit()
+            uow.commit()
+    except DomainConflictError:
+        with uow_factory() as uow:
+            existing = uow.projects.get_by_code(DEFAULT_SEED_PROJECT_CODE)
+            if existing is not None:
+                return existing
+        raise
 
     with uow_factory() as uow:
         versions = uow.models.list_versions(project_id=project.id)

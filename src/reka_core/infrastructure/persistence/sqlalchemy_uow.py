@@ -1,9 +1,11 @@
 from uuid import UUID
 
 from sqlalchemy import create_engine, delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from reka_core.domain.elements.entities import Element, PropertyValue
+from reka_core.domain.exceptions import DomainConflictError
 from reka_core.domain.models.entities import Model, ModelVersion, ModelVersionStatus
 from reka_core.domain.models.findings import FindingSeverity, QualityFinding
 from reka_core.domain.projects.entities import Project
@@ -25,6 +27,16 @@ def create_session_factory(database_url: str, create_tables: bool = False) -> se
     if create_tables:
         Base.metadata.create_all(engine)
     return sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def _flush_or_conflict(session: Session) -> None:
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        session.rollback()
+        raise DomainConflictError(
+            "Database uniqueness or integrity constraint violated"
+        ) from exc
 
 
 class SqlAlchemyUnitOfWork:
@@ -52,7 +64,13 @@ class SqlAlchemyUnitOfWork:
 
     def commit(self) -> None:
         if self._session is not None:
-            self._session.commit()
+            try:
+                self._session.commit()
+            except IntegrityError as exc:
+                self._session.rollback()
+                raise DomainConflictError(
+                    "Database uniqueness or integrity constraint violated"
+                ) from exc
 
     def rollback(self) -> None:
         if self._session is not None:
@@ -74,7 +92,7 @@ class _SqlProjectRepo:
                 updated_at=project.updated_at,
             )
         )
-        self._s.flush()
+        _flush_or_conflict(self._s)
 
     def get(self, project_id: UUID) -> Project | None:
         row = self._s.get(ProjectORM, str(project_id))
@@ -115,7 +133,7 @@ class _SqlModelRepo:
                 created_at=model.created_at,
             )
         )
-        self._s.flush()
+        _flush_or_conflict(self._s)
 
     def get_model(self, model_id: UUID) -> Model | None:
         row = self._s.get(ModelORM, str(model_id))
@@ -139,7 +157,7 @@ class _SqlModelRepo:
 
     def add_version(self, version: ModelVersion) -> None:
         self._s.add(self._version_to_orm(version))
-        self._s.flush()
+        _flush_or_conflict(self._s)
 
     def update_version(self, version: ModelVersion) -> None:
         row = self._s.get(ModelVersionORM, str(version.id))
@@ -152,16 +170,22 @@ class _SqlModelRepo:
         row.ifc_schema = version.ifc_schema
         row.file_uri = version.file_uri
         row.processed_at = version.processed_at
-        self._s.flush()
+        row.processing_warnings = list(version.processing_warnings)
+        _flush_or_conflict(self._s)
 
     def get_version(self, version_id: UUID) -> ModelVersion | None:
         row = self._s.get(ModelVersionORM, str(version_id))
         return self._version_from_orm(row) if row else None
 
-    def find_version_by_idempotency_key(self, idempotency_key: str) -> ModelVersion | None:
-        row = self._s.scalar(
-            select(ModelVersionORM).where(ModelVersionORM.idempotency_key == idempotency_key)
-        )
+    def find_version_by_idempotency_key(
+        self,
+        idempotency_key: str,
+        model_id: UUID | None = None,
+    ) -> ModelVersion | None:
+        stmt = select(ModelVersionORM).where(ModelVersionORM.idempotency_key == idempotency_key)
+        if model_id is not None:
+            stmt = stmt.where(ModelVersionORM.model_id == str(model_id))
+        row = self._s.scalars(stmt).first()
         return self._version_from_orm(row) if row else None
 
     def list_versions(
@@ -214,6 +238,7 @@ class _SqlModelRepo:
             status=v.status.value,
             progress=v.progress,
             processing_error=v.processing_error,
+            processing_warnings=list(v.processing_warnings),
             uploaded_at=v.uploaded_at,
             processed_at=v.processed_at,
         )
@@ -235,6 +260,7 @@ class _SqlModelRepo:
             status=ModelVersionStatus(row.status),
             progress=row.progress,
             processing_error=row.processing_error,
+            processing_warnings=list(row.processing_warnings or []),
             uploaded_at=row.uploaded_at,
             processed_at=row.processed_at,
         )
@@ -273,7 +299,7 @@ class _SqlElementRepo:
                     material_names=list(e.material_names),
                 )
             )
-        self._s.flush()
+        _flush_or_conflict(self._s)
 
     def list_by_version(self, model_version_id: UUID) -> list[Element]:
         rows = self._s.scalars(
@@ -321,7 +347,7 @@ class _SqlQuantityRepo:
                     is_estimated=q.is_estimated,
                 )
             )
-        self._s.flush()
+        _flush_or_conflict(self._s)
 
     def list_by_version(self, model_version_id: UUID, kind: QuantityKind | None = None) -> list[Quantity]:
         stmt = select(QuantityORM).where(QuantityORM.model_version_id == str(model_version_id))
@@ -369,7 +395,7 @@ class _SqlFindingRepo:
                     detected_at=f.detected_at,
                 )
             )
-        self._s.flush()
+        _flush_or_conflict(self._s)
 
     def list_by_version(
         self,

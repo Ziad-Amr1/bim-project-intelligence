@@ -8,6 +8,7 @@ from app.core.config import Settings, get_settings
 from app.core.dependencies import AppContainer
 from app.core.logging import configure_logging
 from reka_core.domain.exceptions import (
+    DomainConflictError,
     DomainError,
     DomainValidationError,
     EntityNotFoundError,
@@ -62,6 +63,10 @@ def create_app(
 
     @app.exception_handler(InvalidStateTransitionError)
     async def handle_state(request: Request, exc: InvalidStateTransitionError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(DomainConflictError)
+    async def handle_conflict(request: Request, exc: DomainConflictError) -> JSONResponse:
         return JSONResponse(status_code=409, content={"detail": str(exc)})
 
     @app.exception_handler(DomainError)
