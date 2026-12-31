@@ -61,8 +61,8 @@ pnpm-debug.log*
 secrets/
 
 # Runtime data, uploads, and local storage
-storage/
-uploads/
+/storage/
+/uploads/
 data/
 logs/
 *.log
