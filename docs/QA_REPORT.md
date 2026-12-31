@@ -78,7 +78,7 @@ Executed with `CI=true`, `NEXT_TELEMETRY_DISABLED=1`, `NEXT_PUBLIC_API_URL=http:
 | Typecheck | `pnpm run typecheck` (`tsc --noEmit`) | 0 | 6.69 s | No TypeScript errors |
 | Lint | `pnpm run lint` (`next lint`) | 0 | 5.59 s | `✔ No ESLint warnings or errors` (Next 15 prints informational deprecation notice for `next lint` in Next 16) |
 | Production build | `pnpm run build` (`next build`) | 0 | 48.05 s | Compiled in 16.6s; all 11 routes statically prerendered (`/`, `/projects`, `/models`, `/quantities`, `/quality`, `/versions`, `/analytics`, `/login`, `/_not-found`, etc.) |
-| Clean-tree check | `git diff --exit-code` | 0 | 0.17 s | No tracked file modified by install or build |
+| Clean-tree check | `git diff --exit-code` | 0 | 0.17 s | No tracked file modified by install or build (and CI runs `git diff --exit-code -- pnpm-lock.yaml`, passed) |
 
 Additional frontend verification notes:
 - **No frontend unit-test script exists** in `apps/web/package.json` (`typecheck`, `lint`, and `build` are the automated frontend gates). This is a documented gap and contributor opportunity.
@@ -164,7 +164,10 @@ On the benchmark IFC2x3 model (15,598 elements, length unit mm → scaled by `0.
 
 ## 9. Items not verified / remaining known limitations
 
-1. **GitHub Actions run status at report writing:** local checks above were all run locally. CI is triggered on push to `main`; see GitHub's Actions tab for the live result.
+1. **GitHub Actions CI:** executed and **passed** on GitHub `ubuntu-latest` runners for release commit `10ff6841e1c50c2cab5102ad1f3284a44d7c4fa4` (run `https://github.com/Ziad-Amr1/bim-project-intelligence/actions/runs/53019429628`):
+   - **Backend tests & migrations:** passed in **31 s**. Pytest on Ubuntu reported **`106 passed, 1 skipped in 4.72s`** — the single skip is `tests/integration/test_working_ifc_reference.py`, an intentional `skipif(not _WORKING_IFC.exists())` guard for an external local benchmark model (`Working.ifc`) that is never committed. On the local Windows machine (where that file is present) it runs and passes (`107 passed, 0 skipped`).
+   - **Alembic migrations & model drift:** `alembic upgrade head` + `alembic check` passed on `ubuntu-latest` (`No new upgrade operations detected.`).
+   - **Frontend typecheck, lint, build:** passed in **53 s** on Ubuntu with Node `20` and pnpm `12.4.1` — frozen-lockfile install, typecheck, lint, production build, and lockfile-unchanged check all green.
 2. **No native Windows installer (`.exe` setup / uninstaller):** Inno Setup (`iscc`) is not installed on this machine, so no Inno Setup installer was built or tested. The deliverable is the tested self-contained portable zip. Executables and zip are **not code-signed** (SmartScreen may warn).
 3. **No authentication / multi-tenancy:** local use only. Do not expose ports `8000` or `3000` to untrusted networks. See `SECURITY.md`.
 4. **Upload body memory buffering:** HTTP 413 prevents oversized bodies from being read in full, but accepted files are buffered in memory before hashing and `LocalFileStorage.save` (streaming-to-disk is on the roadmap).

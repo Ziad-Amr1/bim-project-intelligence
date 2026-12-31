@@ -68,9 +68,11 @@ The package includes `START-HERE.txt` and `TESTER_GUIDE.md` for offline reading,
 
 ## Verification summary
 
-- **Backend:** `107 passed` (both working tree and fresh clean clone with new virtualenv), 0 failures; Alembic `upgrade head` and `alembic check` exit 0 on SQLite.
-- **Frontend:** `pnpm install --frozen-lockfile`, `typecheck`, `lint`, and `build` all exit 0 from a clean clone with no lockfile mutation.
-- **Portable artifact:** verified from an isolated extracted zip (`repo_root: null`), frozen API parsed an uploaded IFC to 12 elements, web and API healthy, clean shutdown freeing ports 8000 and 3000.
+- **Backend (local Windows + clean clone):** `107 passed, 0 skipped`, 0 failures; Alembic `upgrade head` and `alembic check` exit 0 on SQLite.
+- **Backend (GitHub Actions CI, `ubuntu-latest`):** `106 passed, 1 skipped in 4.72s` — the single skip is an optional external-model benchmark test (`test_working_ifc_reference.py`) whose local file is intentionally not committed. Alembic drift gate green.
+- **Frontend (clean clone and GitHub Actions CI on Node 20 / pnpm 12.4.1):** `pnpm install --frozen-lockfile`, `typecheck`, `lint`, and `build` all exit 0 with no lockfile mutation.
+- **CI run:** https://github.com/Ziad-Amr1/bim-project-intelligence/actions/runs/53019429628
+- **Portable artifact:** verified from an isolated extracted zip (`repo_root: null`), frozen API parsed an uploaded IFC to 12 elements, web and API healthy, self-hosted fonts served locally, clean shutdown freeing ports 8000 and 3000. All 2,052 `SHA256SUMS.txt` hashes verified inside the zip.
 
 Full details, timings, and unverified areas: [docs/QA_REPORT.md](https://github.com/Ziad-Amr1/bim-project-intelligence/blob/main/docs/QA_REPORT.md).
 
