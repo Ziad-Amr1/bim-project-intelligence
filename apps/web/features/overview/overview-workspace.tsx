@@ -9,6 +9,7 @@ import {
   ArrowRight,
   Box,
   Building,
+  Building2,
   CheckCircle2,
   Layers,
   Ruler,
@@ -24,9 +25,10 @@ import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-display/kpi-card";
 import { StatusBadge } from "@/components/data-display/status-badge";
+import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { OverviewSkeleton } from "@/components/feedback/overview-skeleton";
-import { useProjectDetail, useProjectOverview } from "@/lib/api/hooks";
+import { useProjectDetail, useProjectOverview, useProjects } from "@/lib/api/hooks";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
 import { formatDateTime, formatNumber, formatPercent } from "@/lib/utils/format";
 import { CategoryBreakdownChart } from "./category-breakdown-chart";
@@ -35,9 +37,9 @@ import { RevisionDeltaCard } from "./revision-delta-card";
 
 export function OverviewWorkspace() {
   const queryClient = useQueryClient();
+  const { data: projects, isLoading: projectsLoading } = useProjects();
   const selectedProjectId = useWorkspaceStore((s) => s.selectedProjectId);
   const selectedVersionId = useWorkspaceStore((s) => s.selectedVersionId);
-  const setSelectedVersion = useWorkspaceStore((s) => s.setSelectedVersion);
 
   const { data: detail } = useProjectDetail(selectedProjectId);
   const { data, isLoading, isError, error, refetch, isFetching } = useProjectOverview(
@@ -62,7 +64,22 @@ export function OverviewWorkspace() {
     return () => clearInterval(timer);
   }, [hasActiveJobs, queryClient, selectedProjectId]);
 
-  if (!selectedProjectId || (isLoading && !data)) {
+  if (!projectsLoading && (!projects || projects.length === 0)) {
+    return (
+      <EmptyState
+        icon={Building2}
+        title="No projects yet"
+        description="Create your first project and upload an IFC model to view project KPIs, quantities, quality findings, and 3D issue markers."
+        action={
+          <Button asChild size="sm">
+            <Link href="/projects">Create First Project</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (projectsLoading || !selectedProjectId || (isLoading && !data)) {
     return <OverviewSkeleton />;
   }
 
@@ -72,7 +89,7 @@ export function OverviewWorkspace() {
         title="Could not load Project Overview"
         description={
           error instanceof Error
-            ? `${error.message} — verify the FastAPI service is running at http://localhost:8000.`
+            ? `${error.message} — verify the REKA API service is running.`
             : undefined
         }
         onRetry={() => refetch()}
@@ -82,6 +99,7 @@ export function OverviewWorkspace() {
 
   const { kpis, selected_version } = data;
   const totalMaterialsCount = data.materials.reduce((acc, m) => acc + m.element_count, 0);
+  const maxMaterialCount = data.materials.reduce((max, m) => Math.max(max, m.element_count), 0);
   const sortedVersions = [...data.recent_versions].sort(
     (a, b) => new Date(b.uploaded_at).getTime() - new Date(a.uploaded_at).getTime(),
   );
@@ -204,7 +222,7 @@ export function OverviewWorkspace() {
           unit="m²"
           icon={Ruler}
           accent="info"
-          hint="Sum of canonical IFC area quantities"
+          hint="Extracted surface area across all elements"
         />
         <KpiCard
           label="Total Volume Quantity"
@@ -212,7 +230,7 @@ export function OverviewWorkspace() {
           unit="m³"
           icon={Building}
           accent="info"
-          hint="Sum of canonical IFC volume quantities"
+          hint="Extracted volume across all elements"
         />
       </section>
 
@@ -233,7 +251,7 @@ export function OverviewWorkspace() {
           <CardHeader>
             <div>
               <CardTitle>Elements by Category</CardTitle>
-              <CardDescription>Model composition with fixed category color mapping and share of total</CardDescription>
+              <CardDescription>Element counts and share of total across IFC categories</CardDescription>
             </div>
             <Badge variant="secondary" className="technical-id">
               n = {formatNumber(kpis.total_elements)}
@@ -344,7 +362,8 @@ export function OverviewWorkspace() {
             {data.materials.length ? (
               <ul className="space-y-2.5">
                 {data.materials.slice(0, 7).map((mat, idx) => {
-                  const pct = totalMaterialsCount ? (mat.element_count / totalMaterialsCount) * 100 : 0;
+                  const sharePct = totalMaterialsCount ? (mat.element_count / totalMaterialsCount) * 100 : 0;
+                  const barWidth = maxMaterialCount ? (mat.element_count / maxMaterialCount) * 100 : 0;
                   return (
                     <li key={mat.material} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
@@ -359,13 +378,14 @@ export function OverviewWorkspace() {
                           {mat.material}
                         </span>
                         <span className="metric-value text-muted-foreground">
-                          {formatNumber(mat.element_count)}
+                          {formatNumber(mat.element_count)}{" "}
+                          <span className="text-[11px] opacity-75">({sharePct.toFixed(0)}%)</span>
                         </span>
                       </div>
                       <div className="h-1.5 overflow-hidden rounded bg-muted">
                         <div
                           className="h-full rounded bg-primary/80"
-                          style={{ width: `${Math.min(100, pct * 2.2)}%` }}
+                          style={{ width: `${Math.max(4, barWidth)}%` }}
                         />
                       </div>
                     </li>
@@ -391,11 +411,6 @@ export function OverviewWorkspace() {
             <CardDescription>Submitted IFC revisions and asynchronous processing state</CardDescription>
           </div>
           <div className="flex items-center gap-2">
-            <SelectVersionFilter
-              versions={sortedVersions}
-              value={selectedVersionId || ""}
-              onChange={setSelectedVersion}
-            />
             <Button asChild variant="outline" size="sm">
               <Link href="/versions">
                 All Versions
@@ -480,33 +495,5 @@ function MiniMetric({
         {formatNumber(value)}
       </div>
     </div>
-  );
-}
-
-function SelectVersionFilter({
-  versions,
-  value,
-  onChange,
-}: {
-  versions: { id: string; version_label: string; status: string }[];
-  value: string;
-  onChange: (id: string | null) => void;
-}) {
-  return (
-    <select
-      aria-label="Overview model version filter"
-      value={value}
-      onChange={(e) => onChange(e.target.value || null)}
-      className="h-8 rounded border border-border bg-background px-2 text-xs text-foreground"
-    >
-      <option value="">All versions (latest processed)</option>
-      {versions
-        .filter((v) => v.status === "processed")
-        .map((v) => (
-          <option key={v.id} value={v.id}>
-            {v.version_label}
-          </option>
-        ))}
-    </select>
   );
 }

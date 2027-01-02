@@ -2,7 +2,7 @@ import random
 from uuid import UUID
 
 from reka_core.application.ports import UoWFactory
-from reka_core.domain.elements.entities import Element, PropertyValue
+from reka_core.domain.elements.entities import Element, PropertyValue, SpatialLocation
 from reka_core.domain.exceptions import DomainConflictError
 from reka_core.domain.models.entities import Model, ModelVersion, ModelVersionStatus
 from reka_core.domain.projects.entities import Project
@@ -140,6 +140,8 @@ def _build_elements_and_quantities(
 
             mat = materials[counter % len(materials)]
             has_material = rng.random() > 0.08
+            level_idx = levels.index(level_name) if level_name in levels else (i % len(levels))
+            spatial = _seed_spatial_location(ifc_type, i, n, level_idx, counter)
             element = Element(
                 model_version_id=model_version_id,
                 global_id=global_id,
@@ -151,6 +153,7 @@ def _build_elements_and_quantities(
                 is_external=next((p.value for p in props if p.name == "IsExternal"), None),
                 properties=props,
                 material_names=[mat] if has_material else [],
+                spatial=spatial,
             )
             elements.append(element)
 
@@ -188,3 +191,66 @@ def _build_elements_and_quantities(
                 )
 
     return elements, quantities
+
+
+def _seed_spatial_location(
+    ifc_type: str,
+    idx: int,
+    total_of_type: int,
+    level_idx: int,
+    counter: int,
+) -> SpatialLocation | None:
+    # Intentionally leave a couple of demo elements unplaced to exercise unlocated-issue UI.
+    if counter % 47 == 0:
+        return None
+    z_base = round(level_idx * 3.6, 2)
+    width = 24.0
+    depth = 18.0
+
+    if ifc_type == "IfcSlab":
+        x = round(4.0 + (idx % 4) * 5.2, 2)
+        y = round(3.0 + ((idx // 4) % 3) * 5.5, 2)
+        return SpatialLocation(
+            x=x, y=y, z=z_base,
+            min_x=round(x - 2.5, 2), min_y=round(y - 2.5, 2), min_z=round(z_base - 0.2, 2),
+            max_x=round(x + 2.5, 2), max_y=round(y + 2.5, 2), max_z=z_base,
+            source="ifc_bounding_box",
+        )
+    if ifc_type == "IfcColumn":
+        gx = (idx % 4) * (width / 3.0)
+        gy = ((idx // 4) % 3) * (depth / 2.0)
+        return SpatialLocation(
+            x=round(gx, 2), y=round(gy, 2), z=round(z_base + 1.8, 2),
+            min_x=round(gx - 0.2, 2), min_y=round(gy - 0.2, 2), min_z=z_base,
+            max_x=round(gx + 0.2, 2), max_y=round(gy + 0.2, 2), max_z=round(z_base + 3.6, 2),
+            source="ifc_bounding_box",
+        )
+    if ifc_type == "IfcBeam":
+        gx = round(3.0 + (idx % 4) * 6.0, 2)
+        gy = round(((idx // 4) % 4) * 5.5, 2)
+        return SpatialLocation(
+            x=gx, y=gy, z=round(z_base + 3.3, 2),
+            min_x=round(gx - 2.8, 2), min_y=round(gy - 0.15, 2), min_z=round(z_base + 3.0, 2),
+            max_x=round(gx + 2.8, 2), max_y=round(gy + 0.15, 2), max_z=round(z_base + 3.6, 2),
+            source="ifc_bounding_box",
+        )
+    # Walls, doors, windows distributed along perimeter and interior partitions
+    side = idx % 4
+    t = ((idx // 4) + 0.5) / max(1, (total_of_type // 4) + 1)
+    if side == 0:
+        x, y, dx, dy = round(t * width, 2), 0.0, 1.5, 0.15
+    elif side == 1:
+        x, y, dx, dy = width, round(t * depth, 2), 0.15, 1.5
+    elif side == 2:
+        x, y, dx, dy = round((1.0 - t) * width, 2), depth, 1.5, 0.15
+    else:
+        x, y, dx, dy = 0.0, round((1.0 - t) * depth, 2), 0.15, 1.5
+
+    h = 1.5 if ifc_type == "IfcWindow" else (2.1 if ifc_type == "IfcDoor" else 3.4)
+    z_off = 1.0 if ifc_type == "IfcWindow" else 0.0
+    return SpatialLocation(
+        x=x, y=y, z=round(z_base + z_off + h / 2.0, 2),
+        min_x=round(x - dx, 2), min_y=round(y - dy, 2), min_z=round(z_base + z_off, 2),
+        max_x=round(x + dx, 2), max_y=round(y + dy, 2), max_z=round(z_base + z_off + h, 2),
+        source="ifc_bounding_box",
+    )

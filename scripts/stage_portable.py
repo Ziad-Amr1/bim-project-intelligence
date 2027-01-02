@@ -77,9 +77,9 @@ def stage(
                 if raw.startswith("\\\\?\\"):
                     raw = raw[4:]
                 target = raw if os.path.isabs(raw) else os.path.normpath(os.path.join(src_dir, raw))
-                rel_target = os.path.relpath(os.path.abspath(target), src_root_abs)
-                rel_link = os.path.relpath(s, src_root_abs)
-                if rel_target.startswith(".."):
+                rel_target = os.path.relpath(os.path.abspath(target), src_root_abs).replace("\\", "/")
+                rel_link = os.path.relpath(s, src_root_abs).replace("\\", "/")
+                if rel_target.startswith("..") or rel_link.startswith(".."):
                     raise RuntimeError(f"Standalone symlink points outside package: {s} -> {target}")
                 links_manifest.append({"link": rel_link, "target": rel_target})
                 continue

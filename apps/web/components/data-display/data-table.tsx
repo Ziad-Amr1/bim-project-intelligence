@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useState } from "react";
 import {
   flexRender,
@@ -11,11 +12,13 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils/cn";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -24,15 +27,21 @@ interface DataTableProps<TData, TValue> {
   pageSize?: number;
   enableSearch?: boolean;
   onRowClick?: (row: TData) => void;
+  isRowSelected?: (row: TData) => boolean;
+  onExportCsv?: () => void;
+  toolbarExtra?: ReactNode;
 }
 
 export function DataTable<TData, TValue>({
   columns,
   data,
   searchPlaceholder = "Filter table...",
-  pageSize = 12,
+  pageSize = 15,
   enableSearch = true,
   onRowClick,
+  isRowSelected,
+  onExportCsv,
+  toolbarExtra,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -50,30 +59,46 @@ export function DataTable<TData, TValue>({
     initialState: { pagination: { pageSize } },
   });
 
+  const filteredCount = table.getFilteredRowModel().rows.length;
+
   return (
     <div className="space-y-3">
-      {enableSearch ? (
+      {(enableSearch || onExportCsv || toolbarExtra) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="relative w-full max-w-xs">
-            <Search
-              className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              value={globalFilter ?? ""}
-              onChange={(event) => setGlobalFilter(event.target.value)}
-              placeholder={searchPlaceholder}
-              aria-label={searchPlaceholder}
-              className="ps-8"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            {enableSearch && (
+              <div className="relative w-full min-w-[220px] sm:w-72">
+                <Search
+                  className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  value={globalFilter ?? ""}
+                  onChange={(event) => setGlobalFilter(event.target.value)}
+                  placeholder={searchPlaceholder}
+                  aria-label={searchPlaceholder}
+                  className="ps-8"
+                />
+              </div>
+            )}
+            {toolbarExtra}
           </div>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {table.getFilteredRowModel().rows.length} rows
-          </span>
-        </div>
-      ) : null}
 
-      <div className="max-h-[28rem] overflow-auto rounded-lg border border-border bg-surface">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {filteredCount.toLocaleString("en-US")} {filteredCount === 1 ? "row" : "rows"}
+            </span>
+            {onExportCsv && filteredCount > 0 && (
+              <Button variant="outline" size="sm" onClick={onExportCsv}>
+                <Download className="size-3.5" aria-hidden="true" />
+                Export CSV
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -82,7 +107,10 @@ export function DataTable<TData, TValue>({
                   const canSort = header.column.getCanSort();
                   const sorted = header.column.getIsSorted();
                   return (
-                    <TableHead key={header.id} className={header.column.columnDef.meta?.align === "end" ? "text-end" : undefined}>
+                    <TableHead
+                      key={header.id}
+                      className={header.column.columnDef.meta?.align === "end" ? "text-end" : undefined}
+                    >
                       {header.isPlaceholder ? null : canSort ? (
                         <button
                           type="button"
@@ -109,26 +137,33 @@ export function DataTable<TData, TValue>({
           </TableHeader>
           <TableBody>
             {table.getRowModel().rows.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-                  className={onRowClick ? "cursor-pointer" : undefined}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className={
-                        cell.column.columnDef.meta?.align === "end"
-                          ? "text-end tabular-nums"
-                          : undefined
-                      }
-                    >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
+              table.getRowModel().rows.map((row) => {
+                const selected = isRowSelected ? isRowSelected(row.original) : false;
+                return (
+                  <TableRow
+                    key={row.id}
+                    onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+                    aria-selected={selected || undefined}
+                    className={cn(
+                      onRowClick && "cursor-pointer",
+                      selected && "bg-primary/10 hover:bg-primary/15",
+                    )}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell
+                        key={cell.id}
+                        className={
+                          cell.column.columnDef.meta?.align === "end"
+                            ? "text-end tabular-nums"
+                            : undefined
+                        }
+                      >
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                );
+              })
             ) : (
               <TableRow>
                 <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
@@ -140,10 +175,24 @@ export function DataTable<TData, TValue>({
         </Table>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span className="tabular-nums">
-          Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2">
+          <span className="tabular-nums">
+            Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}
+          </span>
+          <Select
+            aria-label="Rows per page"
+            value={String(table.getState().pagination.pageSize)}
+            onChange={(e) => table.setPageSize(Number(e.target.value))}
+            className="h-7 px-2 text-xs"
+          >
+            {[10, 15, 25, 50].map((size) => (
+              <option key={size} value={size}>
+                {size} / page
+              </option>
+            ))}
+          </Select>
+        </div>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"

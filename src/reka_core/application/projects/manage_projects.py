@@ -47,3 +47,15 @@ class GetProjectDetailsUseCase:
             models = uow.models.list_models(project_id=project.id)
             versions = uow.models.list_versions(project_id=project.id)
             return project, models, versions
+
+
+class DeleteProjectUseCase:
+    def __init__(self, uow_factory: UoWFactory) -> None:
+        self._uow_factory = uow_factory
+
+    def execute(self, project_id: UUID) -> None:
+        with self._uow_factory() as uow:
+            deleted = uow.projects.delete(project_id)
+            if not deleted:
+                raise EntityNotFoundError("Project", project_id)
+            uow.commit()

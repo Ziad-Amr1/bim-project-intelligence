@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 import logging
 from uuid import UUID
 
@@ -7,12 +8,14 @@ logger = logging.getLogger(__name__)
 
 
 class LocalThreadJobQueue(JobQueue):
-    def __init__(self, process_ifc_callable) -> None:
+    def __init__(self, process_ifc_callable, max_workers: int = 2) -> None:
         self._process_ifc = process_ifc_callable
+        self._executor = ThreadPoolExecutor(
+            max_workers=max(1, max_workers),
+            thread_name_prefix="reka-ifc",
+        )
 
     def enqueue_ifc_processing(self, model_version_id: UUID) -> str:
-        import threading
-
         job_id = f"local-{model_version_id.hex[:12]}"
 
         def _runner() -> None:
@@ -21,9 +24,11 @@ class LocalThreadJobQueue(JobQueue):
             except Exception:
                 logger.exception("Background IFC processing failed for %s", model_version_id)
 
-        thread = threading.Thread(target=_runner, name=f"reka-ifc-{job_id}", daemon=True)
-        thread.start()
+        self._executor.submit(_runner)
         return job_id
+
+    def shutdown(self, wait: bool = False) -> None:
+        self._executor.shutdown(wait=wait)
 
 
 class RedisJobQueue(JobQueue):
@@ -31,10 +36,16 @@ class RedisJobQueue(JobQueue):
 
     def __init__(self, redis_url: str) -> None:
         self._redis_url = redis_url
+        self._client = None
+
+    def _get_client(self):
+        if self._client is None:
+            import redis
+
+            self._client = redis.Redis.from_url(self._redis_url)
+        return self._client
 
     def enqueue_ifc_processing(self, model_version_id: UUID) -> str:
-        import redis
-
-        client = redis.Redis.from_url(self._redis_url)
+        client = self._get_client()
         client.rpush(self.QUEUE_KEY, str(model_version_id))
         return f"redis-{model_version_id.hex[:12]}"

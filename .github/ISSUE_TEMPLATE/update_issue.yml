@@ -1,0 +1,61 @@
+name: Update or installer issue
+description: Report a problem with REKA incremental updates, patches, checksums, or the Windows launcher
+title: "[Update]: "
+labels: ["bug", "packaging"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to report issues with **REKA-Launcher.exe**, incremental update patches (`REKA-Patch-*.zip`), `update-manifest.json`, SHA-256 verification, or rollback behavior.
+  - type: input
+    id: from-version
+    attributes:
+      label: Current installed version
+      placeholder: "e.g. 0.2.0-alpha.1"
+    validations:
+      required: true
+  - type: input
+    id: to-version
+    attributes:
+      label: Target update version
+      placeholder: "e.g. 0.2.0-alpha.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: update-type
+    attributes:
+      label: Update method
+      options:
+        - Launcher "Check for Updates" (online GitHub Release)
+        - Launcher "Apply Local Patch…" (.zip / manifest)
+        - CLI (--cli check-update / --cli apply-update)
+        - Full portable zip extraction
+    validations:
+      required: true
+  - type: dropdown
+    id: rollback-status
+    attributes:
+      label: Did automatic rollback restore your previous installation?
+      options:
+        - Yes — previous version still works
+        - No — installation needed manual recovery
+        - Not applicable (failed before file replacement)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Error message & logs (sanitized)
+      description: Paste the error shown by the launcher or CLI (remove usernames/paths).
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: data-safety
+    attributes:
+      label: User data confirmation
+      options:
+        - label: My database and uploaded IFC models in %LOCALAPPDATA%\REKA were untouched.
+          required: false
+        - label: I removed personal paths and confidential data from this report.
+          required: true

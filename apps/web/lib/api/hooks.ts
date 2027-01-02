@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { apiFetch } from "./client";
+import { apiBaseUrl, ApiError, apiFetch } from "./client";
 import type {
   ElementListResponse,
   ModelVersion,
@@ -12,6 +12,7 @@ import type {
   ProjectOverview,
   QualityReport,
   QuantityReport,
+  SpatialIssuesResponse,
   UploadIfcResponse,
   VersionComparison,
 } from "./types";
@@ -33,6 +34,27 @@ export function useCreateProject() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["projects"] });
+    },
+  });
+}
+
+export function useDeleteProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (projectId: string) =>
+      apiFetch<void>(`/api/v1/projects/${projectId}`, {
+        method: "DELETE",
+      }),
+    onSuccess: (_data, projectId) => {
+      queryClient.removeQueries({ queryKey: ["project", projectId] });
+      queryClient.removeQueries({ queryKey: ["project-overview", projectId] });
+      queryClient.invalidateQueries({ queryKey: ["projects"] });
+      queryClient.invalidateQueries({ queryKey: ["project"] });
+      queryClient.invalidateQueries({ queryKey: ["project-overview"] });
+      queryClient.invalidateQueries({ queryKey: ["elements"] });
+      queryClient.invalidateQueries({ queryKey: ["quantities"] });
+      queryClient.invalidateQueries({ queryKey: ["quality-findings"] });
+      queryClient.invalidateQueries({ queryKey: ["compare"] });
     },
   });
 }
@@ -106,6 +128,15 @@ export function useQualityFindings(
   });
 }
 
+export function useSpatialIssues(modelVersionId: string | null) {
+  return useQuery({
+    queryKey: ["spatial-issues", modelVersionId],
+    queryFn: () =>
+      apiFetch<SpatialIssuesResponse>(`/api/v1/model-versions/${modelVersionId}/spatial-issues`),
+    enabled: Boolean(modelVersionId),
+  });
+}
+
 export function useCompareVersions(baseId: string | null, targetId: string | null) {
   return useQuery({
     queryKey: ["compare", baseId, targetId],
@@ -121,6 +152,7 @@ export function useUploadIfc(projectId: string | null) {
     mutationFn: ({
       file,
       fields,
+      onProgress,
     }: {
       file: File;
       fields: {
@@ -130,6 +162,7 @@ export function useUploadIfc(projectId: string | null) {
         discipline?: string;
         idempotency_key?: string;
       };
+      onProgress?: (percent: number) => void;
     }) => {
       const form = new FormData();
       form.append("file", file);
@@ -138,9 +171,42 @@ export function useUploadIfc(projectId: string | null) {
       if (fields.model_version_label) form.append("model_version_label", fields.model_version_label);
       if (fields.discipline) form.append("discipline", fields.discipline);
       form.append("idempotency_key", fields.idempotency_key || crypto.randomUUID());
-      return apiFetch<UploadIfcResponse>(`/api/v1/projects/${projectId}/models`, {
-        method: "POST",
-        body: form,
+
+      if (!onProgress || typeof XMLHttpRequest === "undefined") {
+        return apiFetch<UploadIfcResponse>(`/api/v1/projects/${projectId}/models`, {
+          method: "POST",
+          body: form,
+        });
+      }
+
+      return new Promise<UploadIfcResponse>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", `${apiBaseUrl()}/api/v1/projects/${projectId}/models`);
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable && event.total > 0) {
+            onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+          }
+        };
+        xhr.onload = () => {
+          let parsed: unknown = null;
+          try {
+            parsed = JSON.parse(xhr.responseText);
+          } catch {
+            parsed = null;
+          }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            onProgress(100);
+            resolve(parsed as UploadIfcResponse);
+          } else {
+            const detail =
+              parsed && typeof parsed === "object" && "detail" in parsed
+                ? String((parsed as { detail?: unknown }).detail)
+                : `Upload failed with status ${xhr.status}`;
+            reject(new ApiError(detail, xhr.status));
+          }
+        };
+        xhr.onerror = () => reject(new ApiError("Network error while uploading IFC file", 0));
+        xhr.send(form);
       });
     },
     onSuccess: () => {

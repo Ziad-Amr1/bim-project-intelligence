@@ -8,9 +8,9 @@ For the original design baseline, see [docs/roadmap-and-mvp.md](./docs/roadmap-a
 
 - Canonical domain model for projects, models, model versions, elements, properties, quantities, and quality findings.
 - IFC2x3 and IFC4 ingestion via IfcOpenShell with SI unit normalization (`m`, `m2`, `m3`) and `Qto_*` quantity provenance.
-- Deterministic quality rules (`IDS-REQUIRED-PROPERTY`, `MODEL-MISSING-TYPE`, `MODEL-MISSING-LEVEL`, `QTO-MISSING-QUANTITIES`).
-- Revision comparison by IFC `GlobalId` (`added`, `removed`, `changed`, `unchanged`).
-- Seven Next.js workspaces, Docker Compose stack, Alembic migrations, idempotent uploads, and CI.
+- Deterministic quality rules (`IDS-REQUIRED-PROPERTY` including `IfcWallStandardCase`, `MODEL-MISSING-TYPE`, `MODEL-MISSING-LEVEL`, `QTO-MISSING-QUANTITIES`) with unfiltered severity counts.
+- Revision comparison by IFC `GlobalId` (`added`, `removed`, `changed`, `unchanged`) with inline before/after `field_diffs`.
+- Seven responsive Next.js workspaces with slide-over Element Inspector, cross-workspace Inspect drill-down, CSV export, drag-and-drop IFC upload with progress bar, Docker Compose stack, Alembic migrations, SQLite WAL + bulk inserts, fault-tolerant worker, and branded Windows launcher (`v0.2.0-alpha.2`).
 
 ## Next up: reliability and ingestion robustness (in progress)
 

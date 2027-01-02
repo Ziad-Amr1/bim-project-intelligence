@@ -89,3 +89,6 @@ desktop.ini
 *.db
 *.sqlite3
 *.egg-info/
+
+# Incremental build cache
+.build-cache/

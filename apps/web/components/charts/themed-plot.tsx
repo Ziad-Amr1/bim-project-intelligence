@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { PlotParams } from "react-plotly.js";
 
@@ -53,30 +53,64 @@ export function ThemedPlot({
   layout,
   height = 280,
   theme,
+  onClick,
+  revision,
 }: {
   data: PlotParams["data"];
   layout?: PlotParams["layout"];
   height?: number;
   theme: PlotTheme | null;
+  onClick?: PlotParams["onClick"];
+  revision?: number;
 }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [resizeTick, setResizeTick] = useState(0);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let frame: number | null = null;
+    const ro = new ResizeObserver(() => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        setResizeTick((t) => t + 1);
+      });
+    });
+    ro.observe(el);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      ro.disconnect();
+    };
+  }, []);
+
   if (!theme) {
     return <div style={{ height }} className="animate-pulse rounded bg-muted/50" />;
   }
 
   return (
-    <PlotComponent
-      data={data}
-      layout={{
-        paper_bgcolor: "transparent",
-        plot_bgcolor: "transparent",
-        font: { family: "Inter, sans-serif", size: 11, color: theme.mutedColor },
-        margin: { l: 44, r: 16, t: 16, b: 40 },
-        showlegend: false,
-        ...layout,
-      }}
-      config={{ displayModeBar: false, responsive: true, staticPlot: false }}
-      useResizeHandler
-      style={{ width: "100%", height }}
-    />
+    <div ref={containerRef} className="w-full min-w-0 overflow-hidden">
+      <PlotComponent
+        data={data}
+        layout={{
+          autosize: true,
+          paper_bgcolor: "transparent",
+          plot_bgcolor: "transparent",
+          font: { family: "Inter, sans-serif", size: 11, color: theme.mutedColor },
+          hoverlabel: {
+            bgcolor: theme.surfaceColor,
+            bordercolor: theme.gridColor,
+            font: { family: "Inter, sans-serif", size: 12, color: theme.fontColor },
+          },
+          margin: { l: 48, r: 16, t: 14, b: 44 },
+          showlegend: false,
+          datarevision: (revision ?? 0) + resizeTick,
+          ...layout,
+        }}
+        config={{ displayModeBar: false, responsive: true, staticPlot: false }}
+        onClick={onClick}
+        useResizeHandler
+        style={{ width: "100%", height }}
+      />
+    </div>
   );
 }

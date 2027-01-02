@@ -2,7 +2,7 @@
 
 Thank you for testing REKA (BIM Project Intelligence Platform). REKA ingests open IFC models and turns them into queryable, versioned BIM data for project overviews, element exploration, quantity takeoff, quality rules, and revision comparison.
 
-> **Status:** Public pre-release MVP (`0.2.0-alpha.1` / release candidate snapshots).
+> **Status:** Public pre-release MVP (`0.2.0-alpha.2` / release candidate snapshots).
 > **Brand & legal notice:** REKA is the official product brand (owner-supplied brand kit in `branding/`), **not a trademark-cleared or registered trademark**. Formal trademark clearance is required before commercial adoption (see `docs/PRODUCT_IDENTITY.md`).
 
 ## Before you start: 5 things to know
@@ -20,14 +20,14 @@ Thank you for testing REKA (BIM Project Intelligence Platform). REKA ingests ope
 1. Download `REKA-Portable-<version>-win-x64.zip` from GitHub Releases (or build it with `scripts/build-windows-package.ps1`).
 2. Verify the zip hash against the accompanying `.sha256` file if desired.
 3. Extract the **entire** zip to a short path such as `C:\Apps\REKA-Portable` (do not run inside the zip archive).
-4. Double-click `REKA-Launcher.exe` (note the official purple monogram exe/taskbar icon, the dark `#110F1C` branded splash with the official `REKA` lockup, and the deep-purple **Start** button).
-5. Leave ports at `API 8000` and `Web 3000` (the prebuilt web bundle points to `http://127.0.0.1:8000`).
-6. Click **Start** (purple progress bar shows while starting) and wait for both cards to show **Running & healthy**. The browser opens to `http://127.0.0.1:3000` (favicon, sidebar `REKA` lockup, manifest, and social metadata are all local).
-7. Right-click `REKA-Launcher.exe` and `reka-api.exe` → **Properties → Details**: verify Product Name `REKA`, File version / Product version `0.2.0-alpha.1`, and File description (`REKA Launcher` / `REKA Local API Service`).
+4. Double-click `REKA-Launcher.exe` (note the official purple monogram exe/taskbar icon, dark Windows title bar, dark `#110F1C` branded splash with the official `REKA` lockup, and deep-purple **Start** button).
+5. Leave ports at `API 8000` and `Web 3000` (the prebuilt web bundle points to `http://127.0.0.1:8000`; changing the API port in portable mode shows an inline warning).
+6. Click **Start** (purple progress bar appears while starting and hides once idle) and wait for both cards to show **Running & healthy**. The browser opens to `http://127.0.0.1:3000`, and card URLs become clickable links.
+7. Right-click `REKA-Launcher.exe` and `reka-api.exe` → **Properties → Details**: verify Product Name `REKA`, File version / Product version `0.2.0-alpha.2`, and File description (`REKA Launcher` / `REKA Local API Service`).
 
 Where files go: `%LOCALAPPDATA%\REKA` (`reka.db`, `storage\`, `logs\`, `state.json`).
 
-To stop: click **Stop** in the launcher (or close the launcher and choose to stop services). To start fresh: click **Stop**, delete `%LOCALAPPDATA%\REKA\reka.db` (and optionally `storage\`), then click **Start**.
+To stop: click **Stop** in the launcher (or close the launcher and choose **Stop & Exit**, **Keep Running**, or **Cancel** in the branded dark confirmation dialog). To start fresh: click **Stop**, delete `%LOCALAPPDATA%\REKA\reka.db` (and optionally `storage\`), then click **Start**.
 
 CLI equivalents (in `cmd` or PowerShell):
 ```powershell
@@ -96,11 +96,11 @@ Use the seeded demo project first, then your own IFC exports.
 ### 1. Workspace tour (demo data)
 - **Overview (`/`):** KPI cards, category/level/material charts, quality health, recent versions. Confirm numbers render and there are no uncaught console errors.
 - **Projects (`/projects`):** open `Horizon Business Park - Tower B`; create a new project with a unique code.
-- **Models (`/models`):** browse models and versions for the active project; filter elements by category/level/search; click an element to inspect property sets and provenance.
-- **Quantities (`/quantities`):** filter by kind (area/volume/length) or category; check that units display as `m2`, `m3`, `m` and `qset_name` is shown where available.
-- **Quality (`/quality`):** review findings by severity and rule code; run quality checks again and confirm results remain consistent.
-- **Versions (`/versions`):** compare Rev 01 against Rev 02; check added/removed/changed/unchanged counts and changed-field lists.
-- **Analytics (`/analytics`):** inspect cross-version trends and charts for empty-state / rendering glitches.
+- **Models (`/models`):** browse models and versions for the active project; filter elements by category/level/server-side search; click an element to open the slide-over property inspector drawer, copy a `GlobalId`, or export CSV.
+- **Quantity Takeoff (`/quantities`):** filter by category, toggle between **By Element** and **By Category** summary views, check canonical SI units (`m2`, `m3`, `m`) and `qset_name` provenance, and export CSV.
+- **Quality (`/quality`):** review findings by severity tab (with live count badges) and humanized category labels; click **Inspect** on a finding to jump directly to that element in Model Explorer; re-run checks or export CSV.
+- **Versions (`/versions`):** compare Rev 01 against Rev 02; verify added/removed/changed/unchanged counts, inline before → after `field_diffs`, **Inspect** links, and CSV export.
+- **Analytics (`/analytics`):** inspect category composition, area by category, elements by building level, and materials distribution.
 
 ### 2. Real IFC upload and lifecycle
 1. Upload an IFC file from the UI (or via API `/docs` → `POST /api/v1/projects/{project_id}/models`) with:

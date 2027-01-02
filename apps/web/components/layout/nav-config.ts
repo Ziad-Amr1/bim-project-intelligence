@@ -1,4 +1,6 @@
 import {
+  Activity,
+  Box,
   Building2,
   ChartColumnBig,
   GitCompareArrows,
@@ -36,16 +38,22 @@ export const WORKSPACE_NAV: WorkspaceNavItem[] = [
     description: "Filter elements by category, level, and type and inspect properties",
   },
   {
-    label: "Quantities & Cost",
+    label: "Quantity Takeoff",
     href: "/quantities",
     icon: Ruler,
-    description: "Traceable IFC quantity takeoff with canonical units",
+    description: "Traceable IFC quantity takeoff with canonical SI units",
   },
   {
     label: "Quality & Validation",
     href: "/quality",
     icon: ShieldCheck,
     description: "Information requirement checks and model quality findings",
+  },
+  {
+    label: "3D Issue View",
+    href: "/viewer",
+    icon: Box,
+    description: "Interactive 3D spatial visualization of model warnings and errors",
   },
   {
     label: "Model Versions",
@@ -58,5 +66,11 @@ export const WORKSPACE_NAV: WorkspaceNavItem[] = [
     href: "/analytics",
     icon: ChartColumnBig,
     description: "Cross-category distributions, levels, and material breakdown",
+  },
+  {
+    label: "Diagnostics",
+    href: "/diagnostics",
+    icon: Activity,
+    description: "System health, error history, structured logs, and diagnostic reports",
   },
 ];

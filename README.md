@@ -122,11 +122,11 @@ bim-project-intelligence/
 ## Core Capabilities (MVP)
 
 1. **IFC Upload & Asynchronous Processing** — multipart IFC submission with `idempotency_key` and SHA-256 file hashing, `202 Accepted` response, status tracking (`queued` → `processing` → `processed` / `failed`).
-2. **Model Explorer** — filter elements by category, level, and free-text search; inspect IFC property sets on click.
-3. **Project Overview (Dashboard)** — 8 core KPIs (elements, types, levels, area, volume, completeness, quality errors, revision delta), category and level charts, materials, quality health, recent versions, and automatic polling while jobs are active.
-4. **Quantity Takeoff** — quantities extracted from IFC `Qto_*` sets and normalized to canonical units (`m`, `m2`, `m3`), with `qset_name` provenance and per-kind totals.
-5. **Model Quality Report** — four deterministic rules (`IDS-REQUIRED-PROPERTY` for `IsExternal`/`LoadBearing`, `MODEL-MISSING-TYPE`, `MODEL-MISSING-LEVEL`, `QTO-MISSING-QUANTITIES`) with severity/category counts, filtering, and on-demand re-run.
-6. **Model Versions & Revision Compare** — immutable `ModelVersion` records matched across revisions by IFC `GlobalId` into `added`, `removed`, `changed`, and `unchanged` sets with changed field lists.
+- **Model Explorer** — server-side filtered & paginated search across elements by category, level, and free text; slide-over IFC property inspector drawer, one-click `GlobalId` copy, CSV export, and deep links from Quality/Versions.
+- **Project Overview (Dashboard)** — 8 core KPIs (elements, types, levels, area, volume, completeness, quality errors, revision delta), category and level charts, normalized materials breakdown, quality health, recent versions, and automatic polling while jobs are active.
+- **Quantity Takeoff** — quantities extracted from IFC `Qto_*` sets and normalized to canonical units (`m`, `m2`, `m3`), with `qset_name` provenance, per-kind totals, **By Element / By Category** summary view, and CSV export.
+- **Model Quality Report** — four deterministic rules (`IDS-REQUIRED-PROPERTY` for `IsExternal`/`LoadBearing` including `IfcWallStandardCase`, `MODEL-MISSING-TYPE`, `MODEL-MISSING-LEVEL`, `QTO-MISSING-QUANTITIES`) with unfiltered severity counts, filtering, direct element inspection links, CSV export, and on-demand re-run.
+- **Model Versions & Revision Compare** — immutable `ModelVersion` records matched across revisions by IFC `GlobalId` into `added`, `removed`, `changed`, and `unchanged` sets with inline before/after `field_diffs` and CSV export.
 
 ---
 
@@ -392,8 +392,14 @@ Read these before testing or deploying REKA outside your machine:
 
 ## Documentation & Community
 
+- [docs/updates/README.md](./docs/updates/README.md) — GitHub Release Update Manager, channels, signature verification, and release workflow
+- [docs/MOTION_INTERACTIONS.md](./docs/MOTION_INTERACTIONS.md) — Website motion tokens and 11 micro-interactions reference
+- [docs/ASSETS_DISTRIBUTION_POLICY.md](./docs/ASSETS_DISTRIBUTION_POLICY.md) — Portable assets inventory and security policy
+- [docs/diagnostics/README.md](./docs/diagnostics/README.md) — Diagnostics, structured logging, error management, and High-DPI launcher guide
+- [docs/diagnostics/ERROR_CATALOG.md](./docs/diagnostics/ERROR_CATALOG.md) — Authoritative REKA Error Catalog reference (`REKA-*-xxx`)
 - [docs/TESTER_GUIDE.md](./docs/TESTER_GUIDE.md) — How to run, what to test, and how to report issues
 - [docs/QA_REPORT.md](./docs/QA_REPORT.md) — Latest QA verification results and limitations
+- [docs/RELEASE_NOTES_0.2.0-alpha.2.md](./docs/RELEASE_NOTES_0.2.0-alpha.2.md) — Release notes for pre-release `0.2.0-alpha.2` (latest)
 - [docs/RELEASE_NOTES_0.2.0-alpha.1.md](./docs/RELEASE_NOTES_0.2.0-alpha.1.md) — Release notes for pre-release `0.2.0-alpha.1`
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — Local setup, architecture rules, PR workflow
 - [ROADMAP.md](./ROADMAP.md), [CHANGELOG.md](./CHANGELOG.md), [SECURITY.md](./SECURITY.md), [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)

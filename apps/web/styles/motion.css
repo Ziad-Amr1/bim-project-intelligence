@@ -1,0 +1,128 @@
+/* REKA Motion System — Centralized Duration, Easing & Micro-Interaction Primitives */
+
+:root {
+  --motion-fast: 140ms;
+  --motion-standard: 240ms;
+  --motion-extended: 420ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 1. Theme Transition Circular Reveal (View Transitions API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: reka-theme-reveal var(--motion-extended) var(--ease-out) both;
+}
+
+@keyframes reka-theme-reveal {
+  from {
+    clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
+}
+
+/* 3. Skeleton Shimmer & Content Reveal */
+@keyframes reka-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.reka-skeleton {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--muted) / 0.45) 25%,
+    hsl(var(--muted) / 0.85) 50%,
+    hsl(var(--muted) / 0.45) 75%
+  );
+  background-size: 200% 100%;
+  animation: reka-shimmer 1.4s var(--ease-in-out) infinite;
+}
+
+@keyframes reka-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reka-fade-in {
+  animation: reka-fade-in var(--motion-standard) var(--ease-out) both;
+}
+
+/* 11. Natural Empty-State Reveal */
+@keyframes reka-empty-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.reka-empty-reveal {
+  animation: reka-empty-reveal var(--motion-extended) var(--ease-out) both;
+}
+
+/* 4. Real-Time Validation Micro-Pop */
+@keyframes reka-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.reka-pop-in {
+  animation: reka-pop-in var(--motion-fast) var(--ease-spring) both;
+}
+
+/* 9. Lightweight CSS Particle Burst */
+@keyframes reka-particle {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--px, 0px), var(--py, -24px)) scale(0.2);
+  }
+}
+
+.reka-particle {
+  animation: reka-particle 560ms var(--ease-out) forwards;
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+  .reka-skeleton,
+  .reka-fade-in,
+  .reka-empty-reveal,
+  .reka-pop-in,
+  .reka-particle {
+    animation: none !important;
+  }
+}

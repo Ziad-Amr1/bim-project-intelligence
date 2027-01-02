@@ -44,7 +44,7 @@ export default function LoginPage() {
             ))}
           </ul>
 
-          <p className="mt-8 text-[11px] text-[#A4A0BA]">Local alpha pre-release · v0.2.0-alpha.1</p>
+          <p className="mt-8 text-[11px] text-[#A4A0BA]">Local release · v0.3.1</p>
         </div>
 
         <div className="flex flex-col justify-center p-8">

@@ -7,6 +7,7 @@ from reka_core.domain.models.findings import FindingSeverity, QualityFinding
 
 DEFAULT_REQUIRED_PROPERTIES: dict[str, tuple[str, ...]] = {
     "IfcWall": ("IsExternal",),
+    "IfcWallStandardCase": ("IsExternal",),
     "IfcDoor": ("IsExternal",),
     "IfcWindow": ("IsExternal",),
     "IfcColumn": ("LoadBearing",),

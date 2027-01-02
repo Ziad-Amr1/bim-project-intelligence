@@ -1,10 +1,10 @@
 from uuid import UUID
 
-from sqlalchemy import create_engine, delete, select
+from sqlalchemy import create_engine, delete, event, func, insert, inspect, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from reka_core.domain.elements.entities import Element, PropertyValue
+from reka_core.domain.elements.entities import Element, PropertyValue, SpatialLocation
 from reka_core.domain.exceptions import DomainConflictError
 from reka_core.domain.models.entities import Model, ModelVersion, ModelVersionStatus
 from reka_core.domain.models.findings import FindingSeverity, QualityFinding
@@ -22,10 +22,28 @@ from reka_core.infrastructure.persistence.orm import (
 
 
 def create_session_factory(database_url: str, create_tables: bool = False) -> sessionmaker[Session]:
-    connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
+    is_sqlite = database_url.startswith("sqlite")
+    connect_args = {"check_same_thread": False} if is_sqlite else {}
     engine = create_engine(database_url, connect_args=connect_args, pool_pre_ping=True)
+    if is_sqlite and ":memory:" not in database_url:
+        @event.listens_for(engine, "connect")
+        def _set_sqlite_pragmas(dbapi_connection, _connection_record) -> None:
+            cursor = dbapi_connection.cursor()
+            try:
+                cursor.execute("PRAGMA journal_mode=WAL;")
+                cursor.execute("PRAGMA busy_timeout=15000;")
+                cursor.execute("PRAGMA foreign_keys=ON;")
+            finally:
+                cursor.close()
     if create_tables:
         Base.metadata.create_all(engine)
+        if is_sqlite:
+            insp = inspect(engine)
+            if "elements" in insp.get_table_names():
+                cols = {c["name"] for c in insp.get_columns("elements")}
+                if "spatial" not in cols:
+                    with engine.begin() as conn:
+                        conn.execute(text("ALTER TABLE elements ADD COLUMN spatial JSON"))
     return sessionmaker(bind=engine, expire_on_commit=False)
 
 
@@ -105,6 +123,40 @@ class _SqlProjectRepo:
     def get_by_code(self, code: str) -> Project | None:
         row = self._s.scalar(select(ProjectORM).where(ProjectORM.code == code))
         return self._to_domain(row) if row else None
+
+    def delete(self, project_id: UUID) -> bool:
+        pid = str(project_id)
+        row = self._s.get(ProjectORM, pid)
+        if row is None:
+            return False
+        model_ids = list(
+            self._s.scalars(select(ModelORM.id).where(ModelORM.project_id == pid)).all()
+        )
+        if model_ids:
+            version_ids = list(
+                self._s.scalars(
+                    select(ModelVersionORM.id).where(ModelVersionORM.model_id.in_(model_ids))
+                ).all()
+            )
+            if version_ids:
+                self._s.execute(
+                    delete(QualityFindingORM).where(
+                        QualityFindingORM.model_version_id.in_(version_ids)
+                    )
+                )
+                self._s.execute(
+                    delete(QuantityORM).where(QuantityORM.model_version_id.in_(version_ids))
+                )
+                self._s.execute(
+                    delete(ElementORM).where(ElementORM.model_version_id.in_(version_ids))
+                )
+                self._s.execute(
+                    delete(ModelVersionORM).where(ModelVersionORM.id.in_(version_ids))
+                )
+            self._s.execute(delete(ModelORM).where(ModelORM.id.in_(model_ids)))
+        self._s.execute(delete(ProjectORM).where(ProjectORM.id == pid))
+        _flush_or_conflict(self._s)
+        return True
 
     @staticmethod
     def _to_domain(row: ProjectORM) -> Project:
@@ -272,20 +324,20 @@ class _SqlElementRepo:
 
     def replace_for_version(self, model_version_id: UUID, elements: list[Element]) -> None:
         self._s.execute(delete(ElementORM).where(ElementORM.model_version_id == str(model_version_id)))
-        for e in elements:
-            self._s.add(
-                ElementORM(
-                    id=str(e.id),
-                    model_version_id=str(e.model_version_id),
-                    global_id=e.global_id,
-                    ifc_entity_type=e.ifc_entity_type,
-                    category=e.category,
-                    name=e.name,
-                    object_type=e.object_type,
-                    type_name=e.type_name,
-                    level_name=e.level_name,
-                    is_external=e.is_external,
-                    properties=[
+        if elements:
+            rows = [
+                {
+                    "id": str(e.id),
+                    "model_version_id": str(e.model_version_id),
+                    "global_id": e.global_id,
+                    "ifc_entity_type": e.ifc_entity_type,
+                    "category": e.category,
+                    "name": e.name,
+                    "object_type": e.object_type,
+                    "type_name": e.type_name,
+                    "level_name": e.level_name,
+                    "is_external": e.is_external,
+                    "properties": [
                         {
                             "pset_name": p.pset_name,
                             "name": p.name,
@@ -296,32 +348,102 @@ class _SqlElementRepo:
                         }
                         for p in e.properties
                     ],
-                    material_names=list(e.material_names),
+                    "material_names": list(e.material_names),
+                    "spatial": (
+                        {
+                            "x": e.spatial.x,
+                            "y": e.spatial.y,
+                            "z": e.spatial.z,
+                            "min_x": e.spatial.min_x,
+                            "min_y": e.spatial.min_y,
+                            "min_z": e.spatial.min_z,
+                            "max_x": e.spatial.max_x,
+                            "max_y": e.spatial.max_y,
+                            "max_z": e.spatial.max_z,
+                            "source": e.spatial.source,
+                        }
+                        if e.spatial is not None
+                        else None
+                    ),
+                }
+                for e in elements
+            ]
+            try:
+                self._s.execute(insert(ElementORM), rows)
+            except IntegrityError as exc:
+                self._s.rollback()
+                raise DomainConflictError(
+                    "Database uniqueness or integrity constraint violated"
+                ) from exc
+        _flush_or_conflict(self._s)
+
+    def list_by_version_filtered(
+        self,
+        model_version_id: UUID,
+        *,
+        category: str | None = None,
+        level: str | None = None,
+        search: str | None = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> tuple[list[Element], int]:
+        conditions = [ElementORM.model_version_id == str(model_version_id)]
+        if category:
+            conditions.append(func.lower(ElementORM.category) == category.lower())
+        if level:
+            conditions.append(func.coalesce(ElementORM.level_name, "") == level)
+        if search:
+            pattern = f"%{search.lower()}%"
+            conditions.append(
+                or_(
+                    func.lower(func.coalesce(ElementORM.name, "")).like(pattern),
+                    func.lower(func.coalesce(ElementORM.global_id, "")).like(pattern),
+                    func.lower(func.coalesce(ElementORM.type_name, "")).like(pattern),
+                    func.lower(ElementORM.ifc_entity_type).like(pattern),
                 )
             )
-        _flush_or_conflict(self._s)
+
+        total = int(
+            self._s.scalar(select(func.count(ElementORM.id)).where(*conditions)) or 0
+        )
+        safe_offset = max(0, offset)
+        safe_limit = max(1, min(1000, limit))
+        rows = self._s.scalars(
+            select(ElementORM)
+            .where(*conditions)
+            .order_by(
+                ElementORM.category,
+                func.coalesce(ElementORM.level_name, ""),
+                func.coalesce(ElementORM.name, ""),
+            )
+            .offset(safe_offset)
+            .limit(safe_limit)
+        ).all()
+        return [self._to_domain(r) for r in rows], total
 
     def list_by_version(self, model_version_id: UUID) -> list[Element]:
         rows = self._s.scalars(
             select(ElementORM).where(ElementORM.model_version_id == str(model_version_id))
         ).all()
-        return [
-            Element(
-                id=UUID(r.id),
-                model_version_id=UUID(r.model_version_id),
-                global_id=r.global_id,
-                ifc_entity_type=r.ifc_entity_type,
-                category=r.category,
-                name=r.name,
-                object_type=r.object_type,
-                type_name=r.type_name,
-                level_name=r.level_name,
-                is_external=r.is_external,
-                properties=[PropertyValue(**p) for p in (r.properties or [])],
-                material_names=list(r.material_names or []),
-            )
-            for r in rows
-        ]
+        return [self._to_domain(r) for r in rows]
+
+    @staticmethod
+    def _to_domain(r: ElementORM) -> Element:
+        return Element(
+            id=UUID(r.id),
+            model_version_id=UUID(r.model_version_id),
+            global_id=r.global_id,
+            ifc_entity_type=r.ifc_entity_type,
+            category=r.category,
+            name=r.name,
+            object_type=r.object_type,
+            type_name=r.type_name,
+            level_name=r.level_name,
+            is_external=r.is_external,
+            properties=[PropertyValue(**p) for p in (r.properties or [])],
+            material_names=list(r.material_names or []),
+            spatial=SpatialLocation(**r.spatial) if isinstance(r.spatial, dict) else None,
+        )
 
 
 class _SqlQuantityRepo:
@@ -330,23 +452,31 @@ class _SqlQuantityRepo:
 
     def replace_for_version(self, model_version_id: UUID, quantities: list[Quantity]) -> None:
         self._s.execute(delete(QuantityORM).where(QuantityORM.model_version_id == str(model_version_id)))
-        for q in quantities:
-            self._s.add(
-                QuantityORM(
-                    id=str(q.id),
-                    model_version_id=str(q.model_version_id),
-                    element_id=str(q.element_id),
-                    element_global_id=q.element_global_id,
-                    element_category=q.element_category,
-                    name=q.name,
-                    kind=q.kind.value,
-                    value=q.value,
-                    unit=q.unit,
-                    source_type=q.source_type.value,
-                    qset_name=q.qset_name,
-                    is_estimated=q.is_estimated,
-                )
-            )
+        if quantities:
+            rows = [
+                {
+                    "id": str(q.id),
+                    "model_version_id": str(q.model_version_id),
+                    "element_id": str(q.element_id),
+                    "element_global_id": q.element_global_id,
+                    "element_category": q.element_category,
+                    "name": q.name,
+                    "kind": q.kind.value,
+                    "value": q.value,
+                    "unit": q.unit,
+                    "source_type": q.source_type.value,
+                    "qset_name": q.qset_name,
+                    "is_estimated": q.is_estimated,
+                }
+                for q in quantities
+            ]
+            try:
+                self._s.execute(insert(QuantityORM), rows)
+            except IntegrityError as exc:
+                self._s.rollback()
+                raise DomainConflictError(
+                    "Database uniqueness or integrity constraint violated"
+                ) from exc
         _flush_or_conflict(self._s)
 
     def list_by_version(self, model_version_id: UUID, kind: QuantityKind | None = None) -> list[Quantity]:
@@ -379,22 +509,30 @@ class _SqlFindingRepo:
 
     def replace_for_version(self, model_version_id: UUID, findings: list[QualityFinding]) -> None:
         self._s.execute(delete(QualityFindingORM).where(QualityFindingORM.model_version_id == str(model_version_id)))
-        for f in findings:
-            self._s.add(
-                QualityFindingORM(
-                    id=str(f.id),
-                    model_version_id=str(f.model_version_id),
-                    element_id=str(f.element_id) if f.element_id else None,
-                    element_global_id=f.element_global_id,
-                    rule_id=f.rule_id,
-                    severity=f.severity.value,
-                    category=f.category,
-                    message=f.message,
-                    status=f.status,
-                    details=f.details,
-                    detected_at=f.detected_at,
-                )
-            )
+        if findings:
+            rows = [
+                {
+                    "id": str(f.id),
+                    "model_version_id": str(f.model_version_id),
+                    "element_id": str(f.element_id) if f.element_id else None,
+                    "element_global_id": f.element_global_id,
+                    "rule_id": f.rule_id,
+                    "severity": f.severity.value,
+                    "category": f.category,
+                    "message": f.message,
+                    "status": f.status,
+                    "details": f.details,
+                    "detected_at": f.detected_at,
+                }
+                for f in findings
+            ]
+            try:
+                self._s.execute(insert(QualityFindingORM), rows)
+            except IntegrityError as exc:
+                self._s.rollback()
+                raise DomainConflictError(
+                    "Database uniqueness or integrity constraint violated"
+                ) from exc
         _flush_or_conflict(self._s)
 
     def list_by_version(

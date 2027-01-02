@@ -2,6 +2,7 @@
 @import "../styles/themes.css";
 @import "../styles/typography.css";
 @import "../styles/fonts.css";
+@import "../styles/motion.css";
 
 @tailwind base;
 @tailwind components;

@@ -129,6 +129,19 @@ export interface PropertyItem {
   source_path: string | null;
 }
 
+export interface SpatialLocation {
+  x: number;
+  y: number;
+  z: number;
+  min_x: number | null;
+  min_y: number | null;
+  min_z: number | null;
+  max_x: number | null;
+  max_y: number | null;
+  max_z: number | null;
+  source: string;
+}
+
 export interface ElementItem {
   id: string;
   global_id: string;
@@ -141,6 +154,7 @@ export interface ElementItem {
   is_external: boolean | null;
   material_names: string[];
   properties: PropertyItem[];
+  spatial?: SpatialLocation | null;
 }
 
 export interface ElementListResponse {
@@ -193,11 +207,51 @@ export interface QualityReport {
   items: QualityFinding[];
 }
 
+export interface SpatialElementSummary {
+  id: string;
+  global_id: string;
+  category: string;
+  name: string | null;
+  level_name: string | null;
+  spatial: SpatialLocation;
+}
+
+export interface SpatialIssueItem {
+  finding_id: string;
+  rule_id: string;
+  severity: "error" | "warning" | "info" | string;
+  category: string;
+  message: string;
+  status: string;
+  element_global_id: string | null;
+  element_name: string | null;
+  element_category: string | null;
+  level_name: string | null;
+  spatial: SpatialLocation | null;
+}
+
+export interface SpatialIssuesResponse {
+  model_version_id: string;
+  located_count: number;
+  unlocated_count: number;
+  elements_with_spatial_count: number;
+  elements: SpatialElementSummary[];
+  located_issues: SpatialIssueItem[];
+  unlocated_issues: SpatialIssueItem[];
+}
+
+export interface FieldDiff {
+  field: string;
+  old_value: string | null;
+  new_value: string | null;
+}
+
 export interface ElementChange {
   global_id: string;
   change_type: "added" | "removed" | "changed" | string;
   category: string | null;
   changed_fields: string[];
+  field_diffs?: FieldDiff[];
 }
 
 export interface VersionComparison {

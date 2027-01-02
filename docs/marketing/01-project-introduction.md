@@ -19,7 +19,7 @@ Hi everyone — I built an open-source BIM data platform and I'm looking for a s
 
 - **Repo:** https://github.com/Ziad-Amr1/bim-project-intelligence
 - **License:** Apache-2.0
-- **Status:** Public pre-release MVP (`0.2.0-alpha.1`). This is not production-hardened multi-tenant SaaS — I'm explicitly looking for feedback before calling it ready.
+- **Status:** Public pre-release MVP (`0.2.0-alpha.2`). This is not production-hardened multi-tenant SaaS — I'm explicitly looking for feedback before calling it ready.
 
 **What works end to end today:**
 - Upload IFC files (with per-model idempotency keys and SHA-256 hashing) and track processing through `queued → processing → processed/failed`.

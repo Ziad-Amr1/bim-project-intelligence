@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.core.dependencies import AppContainer, get_container
 from app.schemas.models import ModelVersionResponse, ModelWithVersionsResponse
@@ -53,3 +53,12 @@ def get_project_overview(
 ):
     data = container.get_project_overview.execute(project_id, model_version_id)
     return ProjectOverviewResponse.model_validate(data)
+
+
+@router.delete("/{project_id}", status_code=204)
+def delete_project(
+    project_id: UUID,
+    container: AppContainer = Depends(get_container),
+):
+    container.delete_project.execute(project_id)
+    return Response(status_code=204)

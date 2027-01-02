@@ -6,30 +6,47 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping test REKA. REKA is an early MVP codename project; please include enough detail to reproduce the issue locally.
+        Thanks for helping test **REKA (BIM Project Intelligence Platform)**. Please include enough detail to reproduce the issue locally.
   - type: dropdown
     id: environment
     attributes:
       label: How are you running REKA?
       options:
-        - Local Python + Node (no Docker)
+        - Windows portable package (REKA-Launcher.exe)
+        - Local Python + Node (source checkout)
         - Docker Compose
-        - Windows launcher
-        - Portable package
+        - CLI only (--cli)
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected workspace or component
+      options:
+        - Overview Dashboard
+        - Projects / IFC Upload / Delete Project
+        - Model Explorer
+        - Quantity Takeoff
+        - Quality & Validation
+        - 3D Issue View
+        - Model Versions & Comparison
+        - Analytics / Charts
+        - Windows Launcher / Updater
+        - Backend API / Worker / IFC Parser
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: REKA version or commit SHA
-      placeholder: "e.g. v0.2.0-alpha.1 or commit short SHA"
+      placeholder: "e.g. v0.2.0-alpha.2 or commit short SHA"
     validations:
       required: true
   - type: input
     id: os
     attributes:
       label: Operating system
-      placeholder: "e.g. Windows 11 23H2, Ubuntu 24.04"
+      placeholder: "e.g. Windows 11 24H2, Ubuntu 24.04"
     validations:
       required: true
   - type: textarea
@@ -44,9 +61,9 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Start API / web with ...
-        2. Upload model with schema ...
-        3. Open workspace ...
+        1. Start REKA via launcher / CLI ...
+        2. Open workspace ...
+        3. Trigger action ...
     validations:
       required: true
   - type: textarea

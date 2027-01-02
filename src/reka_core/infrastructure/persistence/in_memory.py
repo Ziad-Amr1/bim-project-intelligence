@@ -50,6 +50,25 @@ class _ProjectRepo:
                 return copy.deepcopy(project)
         return None
 
+    def delete(self, project_id: UUID) -> bool:
+        if project_id not in self._data["projects"]:
+            return False
+        model_ids = [
+            m.id for m in self._data["models"].values() if m.project_id == project_id
+        ]
+        version_ids = [
+            v.id for v in self._data["versions"].values() if v.model_id in model_ids
+        ]
+        for vid in version_ids:
+            self._data["elements"].pop(vid, None)
+            self._data["quantities"].pop(vid, None)
+            self._data["findings"].pop(vid, None)
+            self._data["versions"].pop(vid, None)
+        for mid in model_ids:
+            self._data["models"].pop(mid, None)
+        self._data["projects"].pop(project_id, None)
+        return True
+
 
 class _ModelRepo:
     def __init__(self, data: dict) -> None:

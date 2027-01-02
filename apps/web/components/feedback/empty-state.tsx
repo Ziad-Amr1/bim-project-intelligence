@@ -16,7 +16,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <Card className="relative overflow-hidden border-dashed">
+    <Card className="reka-empty-reveal relative overflow-hidden border-dashed">
       <div className="h-0.5 w-full bg-brand/60" aria-hidden="true" />
       <CardContent className="flex flex-col items-center justify-center px-6 py-12 text-center">
         {Icon ? (

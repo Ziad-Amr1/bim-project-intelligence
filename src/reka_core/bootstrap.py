@@ -9,6 +9,7 @@ from reka_core.application.ingestion.process_ifc_job import ProcessIfcJobUseCase
 from reka_core.application.ingestion.upload_ifc import UploadIfcModelUseCase
 from reka_core.application.projects.manage_projects import (
     CreateProjectUseCase,
+    DeleteProjectUseCase,
     GetProjectDetailsUseCase,
     ListProjectsUseCase,
 )
@@ -50,6 +51,7 @@ class AppContainer:
         self.create_project = CreateProjectUseCase(self.uow_factory)
         self.list_projects = ListProjectsUseCase(self.uow_factory)
         self.get_project_details = GetProjectDetailsUseCase(self.uow_factory)
+        self.delete_project = DeleteProjectUseCase(self.uow_factory)
 
         self.run_quality_checks = RunQualityChecksUseCase(self.uow_factory)
         self.process_model_version = ProcessModelVersionUseCase(

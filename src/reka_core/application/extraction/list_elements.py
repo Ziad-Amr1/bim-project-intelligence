@@ -21,6 +21,16 @@ class ListElementsUseCase:
             version = uow.models.get_version(model_version_id)
             if version is None:
                 raise EntityNotFoundError("ModelVersion", model_version_id)
+            filtered_fn = getattr(uow.elements, "list_by_version_filtered", None)
+            if callable(filtered_fn):
+                return filtered_fn(
+                    model_version_id,
+                    category=category,
+                    level=level,
+                    search=search,
+                    limit=limit,
+                    offset=offset,
+                )
             elements = uow.elements.list_by_version(model_version_id)
 
         if category:

@@ -42,12 +42,17 @@ class ProcessModelVersionUseCase:
 
         temp_path: str | None = None
         try:
-            content = self._storage.read(version.file_uri or "")
-            with tempfile.NamedTemporaryFile(suffix=".ifc", delete=False) as tmp:
-                tmp.write(content)
-                temp_path = tmp.name
+            resolver = getattr(self._storage, "resolve_local_path", None)
+            if callable(resolver):
+                parse_path = resolver(version.file_uri or "")
+            else:
+                content = self._storage.read(version.file_uri or "")
+                with tempfile.NamedTemporaryFile(suffix=".ifc", delete=False) as tmp:
+                    tmp.write(content)
+                    temp_path = tmp.name
+                parse_path = temp_path
 
-            extracted = self._ifc_parser.parse(temp_path, model_version_id)
+            extracted = self._ifc_parser.parse(parse_path, model_version_id)
             warnings = list(getattr(extracted, "warnings", None) or [])
             self._validate_element_identities(extracted.elements)
             for element in extracted.elements:

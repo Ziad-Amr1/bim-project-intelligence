@@ -80,10 +80,8 @@ services:
     build:
       context: ./apps/web
       dockerfile: Dockerfile
-      args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      REKA_API_URL: ${REKA_API_URL:-http://api:8000}
     ports:
       - "3000:3000"
     depends_on:

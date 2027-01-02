@@ -6,6 +6,14 @@ import type { LevelStat } from "@/lib/api/types";
 export function LevelDistributionChart({ items }: { items: LevelStat[] }) {
   const theme = usePlotTheme();
 
+  if (items.length === 0) {
+    return (
+      <p className="py-12 text-center text-xs text-muted-foreground">
+        No spatial storey assignments extracted from this model.
+      </p>
+    );
+  }
+
   return (
     <ThemedPlot
       theme={theme}
@@ -20,15 +28,19 @@ export function LevelDistributionChart({ items }: { items: LevelStat[] }) {
         },
       ]}
       layout={{
-        margin: { l: 44, r: 12, t: 12, b: 52 },
+        margin: { l: 44, r: 12, t: 12, b: 56 },
         xaxis: {
-          tickangle: -25,
+          tickangle: -20,
           tickfont: { color: theme?.mutedColor, size: 10 },
           gridcolor: "transparent",
+          automargin: true,
         },
         yaxis: {
           gridcolor: theme?.gridColor,
+          zerolinecolor: theme?.gridColor,
           tickfont: { color: theme?.mutedColor },
+          rangemode: "tozero",
+          automargin: true,
         },
       }}
     />

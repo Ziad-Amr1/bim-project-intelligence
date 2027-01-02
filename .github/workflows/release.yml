@@ -1,0 +1,117 @@
+name: Release Windows Portable & Update Patch
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (SemVer without v prefix, e.g. 0.3.2)"
+        required: true
+        type: string
+      from_version:
+        description: "Previous release version for incremental patch (optional, e.g. 0.3.1)"
+        required: false
+        default: ""
+        type: string
+      prerelease:
+        description: "Publish as GitHub Prerelease (Preview channel)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 22 & pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pnpm
+        run: npm install -g pnpm
+
+      - name: Create Python virtual environment & install dependencies
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --upgrade pip
+          .\.venv\Scripts\python.exe -m pip install -e ".[dev]" pyinstaller cryptography
+
+      - name: Install Web dependencies
+        working-directory: apps/web
+        run: pnpm install --frozen-lockfile
+
+      - name: Run unit test suite
+        shell: pwsh
+        run: .\.venv\Scripts\pytest.exe tests/unit -q
+
+      - name: Download previous release for incremental patch (if from_version set)
+        if: ${{ inputs.from_version != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $prevTag = "v${{ inputs.from_version }}"
+          $prevZip = "REKA-Portable-${{ inputs.from_version }}-win-x64.zip"
+          gh release download $prevTag -p $prevZip -D dist/prev-release
+          Expand-Archive -Path "dist/prev-release/$prevZip" -DestinationPath "dist/prev-base" -Force
+
+      - name: Build Full Portable Release & Incremental Patch
+        shell: pwsh
+        run: |
+          $ver = "${{ inputs.version }}"
+          $fromVer = "${{ inputs.from_version }}"
+          if ($fromVer) {
+            $baseDir = (Get-ChildItem "dist/prev-base" -Directory | Select-Object -First 1).FullName
+            .\scripts\build-windows-package.ps1 -Mode Release -Version $ver -BaseDir $baseDir -FromVersion $fromVer
+          } else {
+            .\scripts\build-windows-package.ps1 -Mode Release -Version $ver
+          }
+
+      - name: Sign update-manifest.json with Ed25519 (when CI secret is configured)
+        if: ${{ env.HAS_SIGN_KEY == 'true' }}
+        shell: pwsh
+        env:
+          HAS_SIGN_KEY: ${{ secrets.REKA_UPDATE_SIGNING_KEY_B64 != '' }}
+          REKA_UPDATE_SIGNING_KEY_B64: ${{ secrets.REKA_UPDATE_SIGNING_KEY_B64 }}
+        run: |
+          .\.venv\Scripts\python.exe -c "
+          import base64, json, os, sys
+          from pathlib import Path
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          sys.path.insert(0, 'launcher')
+          from reka_updater import canonical_manifest_bytes
+          mp = Path('dist/update-manifest.json')
+          if mp.is_file():
+              m = json.loads(mp.read_text(encoding='utf-8'))
+              priv = Ed25519PrivateKey.from_private_bytes(base64.b64decode(os.environ['REKA_UPDATE_SIGNING_KEY_B64']))
+              sig = priv.sign(canonical_manifest_bytes(m))
+              m['signature'] = {'algorithm': 'ed25519', 'key_id': 'reka-release-key-1', 'signature_b64': base64.b64encode(sig).decode('ascii')}
+              mp.write_text(json.dumps(m, indent=2) + '\n', encoding='utf-8')
+              print('Signed update-manifest.json successfully.')
+          "
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v${{ inputs.version }}"
+          $files = Get-ChildItem "dist" -File | Where-Object {
+            $_.Name -like "REKA-Portable-${{ inputs.version }}-*.zip*" -or
+            $_.Name -like "REKA-Patch-*-to-${{ inputs.version }}-*.zip*" -or
+            $_.Name -eq "update-manifest.json"
+          } | ForEach-Object { $_.FullName }
+          $preFlag = if ("${{ inputs.prerelease }}" -eq "true") { "--prerelease" } else { "" }
+          gh release create $tag @files --title "REKA $tag" --generate-notes $preFlag

@@ -58,6 +58,21 @@ class PropertyResponse(BaseModel):
     source_path: str | None = None
 
 
+class SpatialLocationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    x: float
+    y: float
+    z: float
+    min_x: float | None = None
+    min_y: float | None = None
+    min_z: float | None = None
+    max_x: float | None = None
+    max_y: float | None = None
+    max_z: float | None = None
+    source: str = "ifc_placement"
+
+
 class ElementResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -72,6 +87,7 @@ class ElementResponse(BaseModel):
     is_external: bool | None = None
     material_names: list[str] = Field(default_factory=list)
     properties: list[PropertyResponse] = Field(default_factory=list)
+    spatial: SpatialLocationResponse | None = None
 
 
 class ElementListResponse(BaseModel):
@@ -82,6 +98,14 @@ class ElementListResponse(BaseModel):
     items: list[ElementResponse]
 
 
+class FieldDiffResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    field: str
+    old_value: str | None = None
+    new_value: str | None = None
+
+
 class ElementChangeResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -89,6 +113,7 @@ class ElementChangeResponse(BaseModel):
     change_type: str
     category: str | None = None
     changed_fields: list[str] = Field(default_factory=list)
+    field_diffs: list[FieldDiffResponse] = Field(default_factory=list)
 
 
 class VersionComparisonResponse(BaseModel):

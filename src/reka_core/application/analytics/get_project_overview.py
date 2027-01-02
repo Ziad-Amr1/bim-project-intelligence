@@ -13,28 +13,7 @@ from reka_core.application.ports import UoWFactory
 from reka_core.application.validation.run_quality_checks import RunQualityChecksUseCase
 from reka_core.domain.exceptions import EntityNotFoundError
 from reka_core.domain.models.entities import ModelVersionStatus
-from reka_core.domain.models.findings import FindingSeverity
 from reka_core.domain.quantities.entities import QuantityKind
-
-CATEGORY_MAP = {
-    "IfcWall": "Walls",
-    "IfcWallStandardCase": "Walls",
-    "IfcDoor": "Doors",
-    "IfcWindow": "Windows",
-    "IfcSlab": "Slabs",
-    "IfcBeam": "Beams",
-    "IfcColumn": "Columns",
-    "IfcStair": "Stairs",
-    "IfcStairFlight": "Stair Flights",
-    "IfcRailing": "Railings",
-    "IfcRoof": "Roofs",
-    "IfcFurnishingElement": "Furniture",
-    "IfcFlowTerminal": "Sanitary / Terminals",
-    "IfcFlowSegment": "Pipes / Segments",
-    "IfcSpace": "Spaces",
-    "IfcFooting": "Foundations",
-    "IfcPile": "Piles",
-}
 
 
 class GetProjectOverviewUseCase:
@@ -78,8 +57,6 @@ class GetProjectOverviewUseCase:
             elements = uow.elements.list_by_version(selected_version.id)
             quantities = uow.quantities.list_by_version(selected_version.id)
             findings = uow.findings.list_by_version(selected_version.id)
-            if not findings and selected_version.status == ModelVersionStatus.PROCESSED:
-                findings = self._quality_checks.execute(selected_version.id)
 
         category_counts: Counter[str] = Counter()
         level_counts: Counter[str] = Counter()

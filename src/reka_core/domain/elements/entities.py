@@ -23,6 +23,20 @@ class Level:
 
 
 @dataclass
+class SpatialLocation:
+    x: float
+    y: float
+    z: float
+    min_x: float | None = None
+    min_y: float | None = None
+    min_z: float | None = None
+    max_x: float | None = None
+    max_y: float | None = None
+    max_z: float | None = None
+    source: str = "ifc_placement"
+
+
+@dataclass
 class Element:
     model_version_id: UUID
     global_id: str
@@ -36,6 +50,7 @@ class Element:
     is_external: bool | None = None
     properties: list[PropertyValue] = field(default_factory=list)
     material_names: list[str] = field(default_factory=list)
+    spatial: SpatialLocation | None = None
     id: UUID = field(default_factory=uuid4)
 
     def property_value(self, property_name: str) -> object | None:

@@ -3,10 +3,11 @@ from pathlib import Path
 
 import ifcopenshell
 import ifcopenshell.util.element as ifc_element
+import ifcopenshell.util.placement as ifc_placement
 import ifcopenshell.util.unit as ifc_unit
 
 from reka_core.application.extraction.dto import ExtractedModelData
-from reka_core.domain.elements.entities import Element, PropertyValue
+from reka_core.domain.elements.entities import Element, PropertyValue, SpatialLocation
 from reka_core.domain.quantities.entities import (
     Quantity,
     QuantityKind,
@@ -181,6 +182,7 @@ class IfcOpenShellParser:
             material_names = self._extract_materials(product)
 
             is_external = self._bool_property(properties, "IsExternal")
+            spatial = self._extract_spatial(product, scales["length"])
 
             element = Element(
                 model_version_id=model_version_id,
@@ -194,6 +196,7 @@ class IfcOpenShellParser:
                 is_external=is_external,
                 properties=properties,
                 material_names=material_names,
+                spatial=spatial,
             )
             elements.append(element)
 
@@ -303,6 +306,64 @@ class IfcOpenShellParser:
         if kind == QuantityKind.WEIGHT:
             return scale * 0.001
         return scale
+
+    @staticmethod
+    def _extract_spatial(product, length_scale: float) -> SpatialLocation | None:
+        placement = getattr(product, "ObjectPlacement", None)
+        if placement is None:
+            return None
+        try:
+            matrix = ifc_placement.get_local_placement(placement)
+            x = round(float(matrix[0][3]) * length_scale, 4)
+            y = round(float(matrix[1][3]) * length_scale, 4)
+            z = round(float(matrix[2][3]) * length_scale, 4)
+        except Exception:
+            return None
+
+        # Extract real IfcBoundingBox extents when present in the product representation.
+        min_x = min_y = min_z = max_x = max_y = max_z = None
+        source = "ifc_placement"
+        try:
+            rep = getattr(product, "Representation", None)
+            for r in getattr(rep, "Representations", None) or []:
+                for item in getattr(r, "Items", None) or []:
+                    if item.is_a("IfcBoundingBox"):
+                        corner = getattr(item, "Corner", None)
+                        coords = getattr(corner, "Coordinates", None) or (0.0, 0.0, 0.0)
+                        cx = float(coords[0]) * length_scale
+                        cy = float(coords[1]) * length_scale
+                        cz = float(coords[2]) * length_scale
+                        dx = float(getattr(item, "XDim", 0.0) or 0.0) * length_scale
+                        dy = float(getattr(item, "YDim", 0.0) or 0.0) * length_scale
+                        dz = float(getattr(item, "ZDim", 0.0) or 0.0) * length_scale
+                        min_x = round(x + cx, 4)
+                        min_y = round(y + cy, 4)
+                        min_z = round(z + cz, 4)
+                        max_x = round(min_x + dx, 4)
+                        max_y = round(min_y + dy, 4)
+                        max_z = round(min_z + dz, 4)
+                        x = round((min_x + max_x) / 2.0, 4)
+                        y = round((min_y + max_y) / 2.0, 4)
+                        z = round((min_z + max_z) / 2.0, 4)
+                        source = "ifc_bounding_box"
+                        break
+                if source == "ifc_bounding_box":
+                    break
+        except Exception:
+            pass
+
+        return SpatialLocation(
+            x=x,
+            y=y,
+            z=z,
+            min_x=min_x,
+            min_y=min_y,
+            min_z=min_z,
+            max_x=max_x,
+            max_y=max_y,
+            max_z=max_z,
+            source=source,
+        )
 
     @staticmethod
     def _safe_scale(ifc_file, unit_type: str) -> float:

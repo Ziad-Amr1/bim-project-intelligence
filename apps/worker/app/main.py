@@ -7,10 +7,7 @@ from app.queue import WorkerQueue
 
 
 def build_container() -> AppContainer:
-    settings = AppSettings(
-        seed_demo_data=False,
-        create_tables_on_startup=True,
-    )
+    settings = AppSettings(seed_demo_data=False)
     return AppContainer(settings)
 
 

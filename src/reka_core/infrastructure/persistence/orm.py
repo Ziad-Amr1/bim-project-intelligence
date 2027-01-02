@@ -74,6 +74,7 @@ class ElementORM(Base):
     is_external: Mapped[bool | None] = mapped_column(nullable=True)
     properties: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     material_names: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    spatial: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class QuantityORM(Base):

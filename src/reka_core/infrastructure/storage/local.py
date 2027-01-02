@@ -55,6 +55,13 @@ class LocalFileStorage:
         except FileNotFoundError as exc:
             raise StorageObjectNotFoundError(f"Stored object not found: {object_uri}") from exc
 
+    def resolve_local_path(self, object_uri: str) -> str:
+        target = self._resolve_read_target(object_uri)
+        self._ensure_no_symlink_escape(target)
+        if not target.exists():
+            raise StorageObjectNotFoundError(f"Stored object not found: {object_uri}")
+        return str(target)
+
     def _normalize_key(self, object_key: str) -> str:
         if object_key is None or not str(object_key).strip():
             raise StorageSecurityError("Storage key must not be empty")
