@@ -296,7 +296,10 @@ def test_launcher_single_root_no_unstyled_controls_and_all_toplevels_owned() -> 
 def test_configure_reka_styles_applies_dark_theme_and_scrollbars() -> None:
     import tkinter as tk
 
-    root = tk.Tk()
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No graphical display available for Tk in headless CI")
     try:
         root.withdraw()
         style = rl.configure_reka_styles(root)

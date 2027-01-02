@@ -191,7 +191,13 @@ def test_custom_ports_work_and_pass_reka_api_url(tmp_path: Path):
     s_web, custom_web = _bind_ephemeral_tcp()
     s_api.close()
     s_web.close()
+    portable_dir = tmp_path / "portable"
+    (portable_dir / "web").mkdir(parents=True)
+    (portable_dir / "node").mkdir(parents=True)
+    (portable_dir / "web" / "server.js").write_text("// stub\n", encoding="utf-8")
+    (portable_dir / "node" / "node.exe").write_text("stub", encoding="utf-8")
     mgr = rl.ServiceManager(data_dir=tmp_path)
+    mgr.base_dir = portable_dir
     _cmd, _cwd, env, _markers = mgr.resolve_frontend(web_port=custom_web, api_port=custom_api)
     assert env["REKA_API_URL"] == f"http://127.0.0.1:{custom_api}"
     assert env["PORT"] == str(custom_web)
